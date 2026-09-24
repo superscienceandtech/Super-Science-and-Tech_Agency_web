@@ -1,0 +1,26 @@
+:root {
+  --color-brand-primary: #21ab71;
+  --color-brand-bright: #74f0ad;
+  --color-text-primary: #f4f6f2;
+  --color-text-secondary: #a9b2ad;
+  --color-text-dark: #151a18;
+  --color-surface-base: #07100d;
+  --color-surface-dark: #0e1915;
+  --color-surface-muted: #edf1ec;
+  --color-border: rgba(231, 242, 235, 0.16);
+  --font-display: 'Manrope', 'Segoe UI', sans-serif;
+  --font-body: 'Manrope', 'Segoe UI', sans-serif;
+  font: 17px/1.55 var(--font-body);
+  color: var(--color-text-primary);
+  background: var(--color-surface-base);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }
