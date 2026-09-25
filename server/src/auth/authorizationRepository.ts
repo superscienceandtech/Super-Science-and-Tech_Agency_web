@@ -53,3 +53,42 @@ export async function staffUserHasRole(db: Db, staffUserId: string, roleId: stri
   )
   return result.rowCount !== null && result.rowCount > 0
 }
+
+export async function deleteStaffUserRole(db: Db, staffUserId: string, roleId: string): Promise<boolean> {
+  const result = await db.query(
+    'DELETE FROM staff_user_roles WHERE staff_user_id = $1 AND role_id = $2',
+    [staffUserId, roleId],
+  )
+  return (result.rowCount ?? 0) > 0
+}
+
+export async function countActiveAdmins(db: Db): Promise<number> {
+  const result = await db.query<{ count: string }>(
+    `SELECT count(DISTINCT u.id)::text AS count
+     FROM staff_users u
+     JOIN staff_user_roles sur ON sur.staff_user_id = u.id
+     JOIN roles r ON r.id = sur.role_id
+     WHERE u.status = 'ACTIVE' AND r.key = 'ADMIN'`,
+  )
+  return Number(result.rows[0]?.count ?? 0)
+}
+
+export async function loadRolesForStaffUsers(db: Db, staffUserIds: string[]): Promise<Map<string, RoleKey[]>> {
+  const map = new Map<string, RoleKey[]>()
+  if (staffUserIds.length === 0) return map
+  const result = await db.query<{ staff_user_id: string; key: string }>(
+    `SELECT sur.staff_user_id, r.key
+     FROM staff_user_roles sur
+     JOIN roles r ON r.id = sur.role_id
+     WHERE sur.staff_user_id = ANY($1::uuid[])
+     ORDER BY r.key`,
+    [staffUserIds],
+  )
+  for (const row of result.rows) {
+    if (!isRoleKey(row.key)) continue
+    const current = map.get(row.staff_user_id) ?? []
+    current.push(row.key)
+    map.set(row.staff_user_id, current)
+  }
+  return map
+}

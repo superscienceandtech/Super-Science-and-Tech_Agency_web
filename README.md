@@ -13,13 +13,14 @@ The content policy is evidence-first: no invented clients, testimonials, metrics
 - P4: Lead & CRM foundation — Express API, PostgreSQL, project inquiry → lead.
 - P5A: production security hardening — API headers, CORS, staff-route isolation, threat model.
 - P5B: staff authentication foundation — StaffUser, Argon2id passwords, server-side sessions, HttpOnly cookie.
-- P5C (current): staff RBAC — roles, permissions, server-side `requirePermission`. Client Portal, Agency OS, payments and AI Operations are not implemented.
+- P5C: staff RBAC — roles, permissions, server-side `requirePermission`.
+- P5D (current): staff management control plane — directory, status, role lifecycle, last-admin protection. Client Portal, Agency OS, payments and AI Operations are not implemented.
 
 **The intake form claims receipt only after `POST /api/v1/project-inquiries` returns 2xx.** When `VITE_INTAKE_ENDPOINT` is empty, the form still uses the honest mailto fallback: **Brief prepared / not yet sent**.
 
 CRM setup, entities, and API notes: [docs/crm/README.md](docs/crm/README.md).
 
-Security baseline, authentication, authorization, threat model, and staff-API limitation: [docs/security/security-baseline.md](docs/security/security-baseline.md), [docs/security/authentication.md](docs/security/authentication.md), [docs/security/authorization.md](docs/security/authorization.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/staff-api.md](docs/security/staff-api.md).
+Security docs: [docs/security/security-baseline.md](docs/security/security-baseline.md), [docs/security/authentication.md](docs/security/authentication.md), [docs/security/authorization.md](docs/security/authorization.md), [docs/security/staff-management.md](docs/security/staff-management.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/staff-api.md](docs/security/staff-api.md).
 
 **Client Portal is not implemented yet.** The "Client login" control is a placeholder and only shows a notice.
 

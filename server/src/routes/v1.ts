@@ -8,7 +8,7 @@ import { contactController } from '../controllers/contactController.ts'
 import { healthController } from '../controllers/healthController.ts'
 import { inquiryController } from '../controllers/inquiryController.ts'
 import { leadController } from '../controllers/leadController.ts'
-import { staffAuthorizationController } from '../controllers/staffAuthorizationController.ts'
+import { staffController } from '../controllers/staffController.ts'
 import { requireTrustedMutation } from '../auth/csrf.ts'
 import { createLoginRateLimiter } from '../auth/loginRateLimit.ts'
 import { requirePermission } from '../auth/authorization.ts'
@@ -29,7 +29,7 @@ export function createV1Router(
   const companies = companyController(pool)
   const contacts = contactController(pool)
   const activities = activityController(pool)
-  const staffAuthz = staffAuthorizationController(pool)
+  const staff = staffController(pool)
   const csrf = requireTrustedMutation(env)
 
   router.get('/health', asyncHandler(healthController(pool)))
@@ -93,12 +93,28 @@ export function createV1Router(
     csrf,
     asyncHandler(activities.create),
   )
+  router.get('/staff/users', staffAuth, requirePermission(pool, 'staff.users.read'), asyncHandler(staff.list))
+  router.get('/staff/users/:id', staffAuth, requirePermission(pool, 'staff.users.read'), asyncHandler(staff.get))
+  router.patch(
+    '/staff/users/:id/status',
+    staffAuth,
+    requirePermission(pool, 'staff.users.manage'),
+    csrf,
+    asyncHandler(staff.patchStatus),
+  )
+  router.delete(
+    '/staff/users/:id/roles/:roleKey',
+    staffAuth,
+    requirePermission(pool, 'staff.users.manage'),
+    csrf,
+    asyncHandler(staff.removeRole),
+  )
   router.post(
     '/staff/role-assignments',
     staffAuth,
     requirePermission(pool, 'staff.users.manage'),
     csrf,
-    asyncHandler(staffAuthz.assignRole),
+    asyncHandler(staff.assignRole),
   )
   return router
 }

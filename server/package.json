@@ -12,6 +12,7 @@
     "db:reset": "tsx src/db/cli.ts reset",
     "staff:create": "tsx src/auth/createStaffCli.ts",
     "staff:assign-role": "tsx src/auth/assignRoleCli.ts",
+    "staff:remove-role": "tsx src/auth/removeRoleCli.ts",
     "test": "tsx --test --test-concurrency=1 test/**/*.test.ts"
   },
   "dependencies": {

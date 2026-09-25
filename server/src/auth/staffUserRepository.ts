@@ -47,3 +47,19 @@ export async function setStaffUserStatus(db: Db, id: string, status: StaffStatus
 export async function setLastLoginAt(db: Db, id: string, at: Date): Promise<void> {
   await db.query('UPDATE staff_users SET last_login_at = $2 WHERE id = $1', [id, at.toISOString()])
 }
+
+export async function countStaffUsers(db: Db): Promise<number> {
+  const result = await db.query<{ count: string }>('SELECT count(*)::text AS count FROM staff_users')
+  return Number(result.rows[0]?.count ?? 0)
+}
+
+export async function listStaffUsers(db: Db, input: { offset: number; limit: number }): Promise<StaffUser[]> {
+  const result = await db.query(
+    `SELECT id, created_at, updated_at, email, password_hash, display_name, status, last_login_at
+     FROM staff_users
+     ORDER BY created_at ASC, email ASC
+     OFFSET $1 LIMIT $2`,
+    [input.offset, input.limit],
+  )
+  return result.rows.map((row) => mapStaffUser(row))
+}

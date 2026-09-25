@@ -50,3 +50,11 @@ export async function revokeSession(db: Db, id: string, at: Date): Promise<void>
 export async function expireSession(db: Db, id: string, expiresAt: Date): Promise<void> {
   await db.query('UPDATE staff_sessions SET expires_at = $2 WHERE id = $1', [id, expiresAt.toISOString()])
 }
+
+export async function revokeSessionsForStaffUser(db: Db, staffUserId: string, at: Date): Promise<number> {
+  const result = await db.query(
+    'UPDATE staff_sessions SET revoked_at = $2 WHERE staff_user_id = $1 AND revoked_at IS NULL',
+    [staffUserId, at.toISOString()],
+  )
+  return result.rowCount ?? 0
+}

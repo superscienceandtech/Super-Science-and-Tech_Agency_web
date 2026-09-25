@@ -24,6 +24,21 @@ export const assignRoleSchema = z
   })
   .strict()
 
+export const staffListQuerySchema = z
+  .object({
+    page: z.coerce.number().int().positive().default(1),
+    limit: z.coerce.number().int().positive().max(100).default(20),
+  })
+  .strict()
+
+export const staffStatusSchema = z
+  .object({
+    status: z.enum(['ACTIVE', 'DISABLED']),
+  })
+  .strict()
+
 export type LoginInput = z.infer<typeof loginSchema>
 export type CreateStaffUserInput = z.infer<typeof createStaffUserSchema>
 export type AssignRoleInput = z.infer<typeof assignRoleSchema>
+export type StaffListQuery = z.infer<typeof staffListQuerySchema>
+export type StaffStatusInput = z.infer<typeof staffStatusSchema>

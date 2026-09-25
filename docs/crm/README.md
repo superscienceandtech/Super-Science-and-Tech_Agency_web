@@ -74,6 +74,10 @@ Base: `/api/v1`
 | POST | `/api/v1/auth/login` | Public. Sets HttpOnly session cookie. |
 | POST | `/api/v1/auth/logout` | Public. Revokes session if present. |
 | GET | `/api/v1/auth/me` | Session required |
+| GET | `/api/v1/staff/users` | `staff.users.read` |
+| GET | `/api/v1/staff/users/:id` | `staff.users.read` |
+| PATCH | `/api/v1/staff/users/:id/status` | `staff.users.manage` |
+| DELETE | `/api/v1/staff/users/:id/roles/:roleKey` | `staff.users.manage` |
 | POST | `/api/v1/staff/role-assignments` | `staff.users.manage` |
 | GET | `/api/v1/leads` | Authenticated + `crm.leads.read` |
 | GET | `/api/v1/leads/:id` | `crm.leads.read` |
@@ -114,6 +118,7 @@ npm install --prefix server
 npm run db:migrate
 npm run staff:create -- --email you@example.com --password 'a-long-passphrase' --name 'Your Name'
 npm run staff:assign-role -- --email you@example.com --role ADMIN
+npm run staff:remove-role -- --email you@example.com --role SALES
 npm run dev:api
 ```
 

@@ -19,6 +19,17 @@ export type StaffPublic = {
   status: StaffStatus
 }
 
+export type StaffDirectoryEntry = {
+  id: string
+  email: string
+  displayName: string
+  status: StaffStatus
+  createdAt: string
+  updatedAt: string
+  lastLoginAt: string | null
+  roles: string[]
+}
+
 export type StaffSession = {
   id: string
   staffUserId: string

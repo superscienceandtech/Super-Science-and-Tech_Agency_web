@@ -232,7 +232,7 @@ test('ADMIN can assign a role; duplicate assignment is rejected', async () => {
     path: '/api/v1/staff/role-assignments',
     body: { staffUserId: '11111111-1111-4111-8111-111111111111', roleKey: 'VIEWER' },
   })
-  assert.equal(missingUser.status, 400)
+  assert.equal(missingUser.status, 404)
 })
 
 test('disabled staff cannot use protected routes', async () => {

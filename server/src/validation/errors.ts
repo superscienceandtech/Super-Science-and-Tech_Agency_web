@@ -39,6 +39,10 @@ export function forbiddenError() {
   return new HttpError(403, 'FORBIDDEN', 'You do not have permission to perform this action.')
 }
 
+export function conflictError(message: string) {
+  return new HttpError(409, 'CONFLICT', message)
+}
+
 export function databaseError() {
   return new HttpError(503, 'DATABASE_UNAVAILABLE', 'The service is temporarily unavailable.')
 }

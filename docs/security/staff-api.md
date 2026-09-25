@@ -54,4 +54,4 @@ Do not reverse-proxy `/api/v1/leads`, `/companies`, or `/contacts` to the public
 
 ## Local use
 
-Keep `STAFF_ROUTES_ENABLED=true` and `API_HOST=127.0.0.1` for local development. Create a staff user with `npm run staff:create`. Do not publish that port.
+Keep `STAFF_ROUTES_ENABLED=true` and `API_HOST=127.0.0.1` for local development. Create a staff user with `npm run staff:create` and assign a role with `staff:assign-role`. Staff directory and lifecycle APIs are documented in [staff-management.md](staff-management.md). Do not publish that port.

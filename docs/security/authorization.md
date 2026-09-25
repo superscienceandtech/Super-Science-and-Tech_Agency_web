@@ -62,8 +62,8 @@ Only keys that match operations that exist today:
 | `crm.contacts.create` | `POST /contacts` |
 | `crm.activities.read` | `GET /leads/:id/activities` |
 | `crm.activities.create` | `POST /leads/:id/activities` |
-| `staff.users.read` | Foundation for a future staff directory. Not an HTTP list API yet. |
-| `staff.users.manage` | `POST /api/v1/staff/role-assignments` |
+| `staff.users.read` | `GET /staff/users`, `GET /staff/users/:id` |
+| `staff.users.manage` | Role assignment/removal and staff status changes. See [staff-management.md](staff-management.md). |
 
 There are no delete CRM endpoints, so there are no `*.delete` permissions.
 
@@ -120,7 +120,7 @@ npm run staff:create -- --email you@example.com --password 'a-long-passphrase' -
 npm run staff:assign-role -- --email you@example.com --role ADMIN
 ```
 
-`POST /api/v1/staff/role-assignments` is the only staff-authorization HTTP mutation. It requires `staff.users.manage`. Body:
+Role assignment remains `POST /api/v1/staff/role-assignments`. Status and role removal are documented in [staff-management.md](staff-management.md). Body:
 
 ```json
 { "staffUserId": "<uuid>", "roleKey": "SALES" }
@@ -187,5 +187,5 @@ Authorization is not complete IAM. Residual risks: no ownership/IDOR scoping bey
 - No Client Portal or Agency OS authorization
 - No MFA or password reset
 - No per-record ownership checks
-- `staff.users.read` has no list endpoint yet
-- Role assignment is ADMIN-only and is a foundation endpoint, not a complete admin API
+- Staff directory and lifecycle APIs exist; there is still no admin UI
+- Last-admin protection and session revocation on disable are in [staff-management.md](staff-management.md)
