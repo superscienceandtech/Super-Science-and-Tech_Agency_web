@@ -18,7 +18,7 @@ const app = createApp({ env, pool })
 const server = app.listen(env.API_PORT, env.API_HOST, () => {
   log('info', 'api_listening', { route: `http://${env.API_HOST}:${env.API_PORT}` })
   if (env.STAFF_ROUTES_ENABLED) {
-    log('warn', 'staff_routes_enabled', {
+    log('warn', 'staff_routes_enabled_auth_required', {
       route: '/api/v1/leads|/api/v1/companies|/api/v1/contacts',
     })
   }

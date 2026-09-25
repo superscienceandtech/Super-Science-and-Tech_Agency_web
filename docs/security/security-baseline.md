@@ -1,8 +1,8 @@
-# Security baseline (P5A)
+# Security baseline (P5A + P5B)
 
 This is the current security baseline for the public website and Lead & CRM foundation. It is not a certification and does not claim the system is fully secure.
 
-Authentication is not implemented. Authorization is not implemented. Staff routes must not be publicly exposed. Client Portal does not exist. File uploads are not implemented. Production infrastructure hardening is a later phase.
+Staff authentication exists (cookie sessions, Argon2id passwords). Authorization / RBAC is not implemented. Staff routes must not be publicly exposed. Client Portal does not exist. File uploads are not implemented. Production infrastructure hardening is a later phase. See [authentication.md](authentication.md).
 
 ## Current protections
 
@@ -10,7 +10,7 @@ Authentication is not implemented. Authorization is not implemented. Staff route
 - JSON bodies are capped at 32 KB. Invalid JSON returns `INVALID_JSON` without parser internals.
 - `POST /api/v1/project-inquiries` is rate-limited (20 requests / 15 minutes / IP+route in normal operation; global API limiter 120 / minute). `429` includes `Retry-After`.
 - Honeypot field `website` is rejected and is not stored as business data. Optional `formStartedAt` must be at least 400 ms in the past when sent.
-- CORS origins come from `CORS_ORIGIN`. Unexpected `Origin` values receive `403 ORIGIN_NOT_ALLOWED`. Production rejects `*`.
+- CORS origins come from `CORS_ORIGIN`. Unexpected `Origin` values receive `403 ORIGIN_NOT_ALLOWED`. Production rejects `*`. Credentialed CORS uses `credentials: true` with that explicit allowlist, never `*`.
 - Requests without an `Origin` header are allowed so local tools and same-host calls still work.
 - Express sets `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, `Content-Security-Policy` (`default-src 'none'`), and `Cache-Control: no-store`. `X-Powered-By` is disabled.
 - HSTS is **not** enabled by default. Set `ENABLE_HSTS=true` only when HTTPS is guaranteed in front of this process.
@@ -24,7 +24,7 @@ Authentication is not implemented. Authorization is not implemented. Staff route
 
 ## Current limitations
 
-- No authentication, RBAC, or staff audit log.
+- Staff authentication exists; RBAC and a full staff audit log do not.
 - Rate limits are in-process memory only.
 - Vite `server`/`preview` headers are not production headers.
 - Site CSP cannot be `script-src 'self'` only until Organization JSON-LD is hashed or moved.
@@ -60,14 +60,14 @@ The API process should remain on a private address or loopback, with a TLS termi
 - `GET /api/v1/health`
 - `POST /api/v1/project-inquiries`
 
-Staff routes stay off that public proxy until authentication exists. See [staff-api.md](staff-api.md).
+Staff routes stay off that public proxy until authorization exists and you accept remaining risk. Authentication is required when they are enabled; that is not enough to publish them. See [staff-api.md](staff-api.md) and [authentication.md](authentication.md).
 
 HSTS belongs on the HTTPS terminator, or on the API only after `ENABLE_HSTS=true` and HTTPS is guaranteed.
 
 ## Secrets policy
 
 - Do not commit `.env`, `.env.local`, or any real `DATABASE_URL`.
-- Do not put passwords, tokens, or private keys in source, README, docs, or tests.
+- Do not put passwords, tokens, `AUTH_SESSION_SECRET`, or private keys in source, README, docs, or tests.
 - Production credentials must be unique and rotated if they ever appear in a tracked file.
 - A local repository search found no API keys, JWT secrets, or private keys in tracked files. Docker Compose contains only the documented local Postgres password for development.
 
@@ -91,6 +91,7 @@ HSTS belongs on the HTTPS terminator, or on the API only after `ENABLE_HSTS=true
 | --- | --- | --- | --- |
 | All routes | 60 seconds | 120 | `429 RATE_LIMITED` |
 | `POST /api/v1/project-inquiries` | 15 minutes | 20 | `429 RATE_LIMITED` + `Retry-After` |
+| `POST /api/v1/auth/login` | 15 minutes | 10 / IP and 10 / email | `429 RATE_LIMITED` + `Retry-After` |
 
 Limits are per process, keyed by IP + method + path. They are a basic abuse brake, not a traffic-management platform.
 
@@ -108,6 +109,10 @@ When an inquiry is accepted, the API stores name, email, optional company/phone/
 
 Attachments are currently not transmitted or stored.
 
-## Future authentication requirement
+## Authentication (P5B)
 
-Staff use of the CRM requires a later authentication and authorization phase. P5A does not start that work.
+Staff login uses Argon2id password hashes and server-side sessions in an HttpOnly cookie. Details: [authentication.md](authentication.md).
+
+Still not implemented: RBAC, Client Portal authentication, password reset, MFA, OAuth.
+
+Authentication in production requires HTTPS, `AUTH_COOKIE_SECURE=true`, and a unique `AUTH_SESSION_SECRET` of at least 32 characters. Do not treat this phase as a complete identity/security program.

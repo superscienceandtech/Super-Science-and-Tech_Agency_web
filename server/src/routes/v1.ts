@@ -1,22 +1,33 @@
 import { Router } from 'express'
+import type { AppEnv } from '../config/env.ts'
 import type { Pool } from '../db/pool.ts'
 import { activityController } from '../controllers/activityController.ts'
+import { authController } from '../controllers/authController.ts'
 import { companyController } from '../controllers/companyController.ts'
 import { contactController } from '../controllers/contactController.ts'
 import { healthController } from '../controllers/healthController.ts'
 import { inquiryController } from '../controllers/inquiryController.ts'
 import { leadController } from '../controllers/leadController.ts'
+import { requireTrustedMutation } from '../auth/csrf.ts'
+import { createLoginRateLimiter } from '../auth/loginRateLimit.ts'
+import { requireStaffAuth } from '../auth/requireStaffAuth.ts'
 import { asyncHandler } from '../http/asyncHandler.ts'
 import { createRateLimiter } from '../middleware/rateLimit.ts'
 import { staffGuard } from '../middleware/staffGuard.ts'
 
-export function createV1Router(pool: Pool, options: { inquiryRateMax: number; staffRoutesEnabled: boolean }) {
+export function createV1Router(
+  pool: Pool,
+  env: AppEnv,
+  options: { inquiryRateMax: number; loginRateMax: number; staffRoutesEnabled: boolean },
+) {
   const router = Router()
   const inquiries = inquiryController(pool)
+  const auth = authController(pool, env)
   const leads = leadController(pool)
   const companies = companyController(pool)
   const contacts = contactController(pool)
   const activities = activityController(pool)
+  const csrf = requireTrustedMutation(env)
 
   router.get('/health', asyncHandler(healthController(pool)))
   router.post(
@@ -25,16 +36,30 @@ export function createV1Router(pool: Pool, options: { inquiryRateMax: number; st
     asyncHandler(inquiries.create),
   )
 
+  router.post(
+    '/auth/login',
+    csrf,
+    createLoginRateLimiter({
+      windowMs: 15 * 60 * 1000,
+      maxPerIp: options.loginRateMax,
+      maxPerEmail: options.loginRateMax,
+    }),
+    asyncHandler(auth.login),
+  )
+  router.post('/auth/logout', csrf, asyncHandler(auth.logout))
+  router.get('/auth/me', asyncHandler(auth.me))
+
+  const staffAuth = requireStaffAuth(pool, env)
   router.use(staffGuard(options.staffRoutesEnabled))
-  router.get('/leads', asyncHandler(leads.list))
-  router.get('/leads/:id', asyncHandler(leads.get))
-  router.post('/leads', asyncHandler(leads.create))
-  router.patch('/leads/:id', asyncHandler(leads.patch))
-  router.get('/companies', asyncHandler(companies.list))
-  router.post('/companies', asyncHandler(companies.create))
-  router.get('/contacts', asyncHandler(contacts.list))
-  router.post('/contacts', asyncHandler(contacts.create))
-  router.get('/leads/:id/activities', asyncHandler(activities.list))
-  router.post('/leads/:id/activities', asyncHandler(activities.create))
+  router.get('/leads', staffAuth, asyncHandler(leads.list))
+  router.get('/leads/:id', staffAuth, asyncHandler(leads.get))
+  router.post('/leads', staffAuth, csrf, asyncHandler(leads.create))
+  router.patch('/leads/:id', staffAuth, csrf, asyncHandler(leads.patch))
+  router.get('/companies', staffAuth, asyncHandler(companies.list))
+  router.post('/companies', staffAuth, csrf, asyncHandler(companies.create))
+  router.get('/contacts', staffAuth, asyncHandler(contacts.list))
+  router.post('/contacts', staffAuth, csrf, asyncHandler(contacts.create))
+  router.get('/leads/:id/activities', staffAuth, asyncHandler(activities.list))
+  router.post('/leads/:id/activities', staffAuth, csrf, asyncHandler(activities.create))
   return router
 }

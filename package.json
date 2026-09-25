@@ -15,6 +15,7 @@
     "db:up": "docker compose up -d postgres",
     "db:migrate": "npm run migrate --prefix server",
     "db:reset": "npm run db:reset --prefix server",
+    "staff:create": "npm run staff:create --prefix server",
     "test:web": "node --experimental-strip-types --test src/lib/intake.test.ts",
     "test:api": "npm test --prefix server"
   },

@@ -16,7 +16,7 @@ CRM domain (inquiry → lead → activity)
 PostgreSQL
 ```
 
-Staff CRM routes exist so the domain can be exercised. They are **unauthenticated**. Do not expose this API to the public internet until staff authentication exists. The process binds to `127.0.0.1` by default. Production disables staff routes unless they are explicitly enabled on a loopback bind. Details: [docs/security/staff-api.md](../security/staff-api.md).
+Staff CRM routes exist so the domain can be exercised. They require staff authentication when enabled. Do not expose this API to the public internet; there is still no RBAC. The process binds to `127.0.0.1` by default. Production disables staff routes unless they are explicitly enabled on a loopback bind. Details: [docs/security/staff-api.md](../security/staff-api.md) and [docs/security/authentication.md](../security/authentication.md).
 
 ## Entities implemented now
 
@@ -27,6 +27,8 @@ Staff CRM routes exist so the domain can be exercised. They are **unauthenticate
 | `Company` | Organization, created when an inquiry includes a company name. |
 | `Contact` | Person. Matched by email. |
 | `Activity` | NOTE, EMAIL, CALL, MEETING, STATUS_CHANGE on a lead. |
+| `StaffUser` | Internal operator. Email + Argon2id hash. Status `ACTIVE` or `DISABLED`. No roles yet. |
+| `StaffSession` | Server-side session. Stores HMAC of the cookie token, expiry, and revocation. |
 
 ## Identifiers and time
 
@@ -38,7 +40,7 @@ Staff CRM routes exist so the domain can be exercised. They are **unauthenticate
 
 `contacts.email` is globally unique in P4. The same person is one contact; a later inquiry can move `company_id`. A future multi-tenant or multi-org model may change this to a scoped uniqueness rule. Do not assume this decision is final.
 
-`owner_id` on leads is a nullable UUID without a user table. Staff users are not implemented.
+`owner_id` on leads is still a nullable UUID. It is not wired to `staff_users` in this phase. Roles and ownership authorization are later work.
 
 ## Lead lifecycle
 
@@ -68,16 +70,19 @@ Base: `/api/v1`
 | GET | `/health` | Process + database ping |
 | GET | `/api/v1/health` | Same contract |
 | POST | `/api/v1/project-inquiries` | Public intake |
-| GET | `/api/v1/leads` | Unauthenticated staff |
-| GET | `/api/v1/leads/:id` | |
-| POST | `/api/v1/leads` | |
-| PATCH | `/api/v1/leads/:id` | |
-| GET | `/api/v1/companies` | |
-| POST | `/api/v1/companies` | |
-| GET | `/api/v1/contacts` | |
-| POST | `/api/v1/contacts` | |
-| GET | `/api/v1/leads/:id/activities` | |
-| POST | `/api/v1/leads/:id/activities` | |
+| POST | `/api/v1/auth/login` | Public. Sets HttpOnly session cookie. |
+| POST | `/api/v1/auth/logout` | Public. Revokes session if present. |
+| GET | `/api/v1/auth/me` | Session required |
+| GET | `/api/v1/leads` | Authenticated staff |
+| GET | `/api/v1/leads/:id` | Authenticated staff |
+| POST | `/api/v1/leads` | Authenticated staff |
+| PATCH | `/api/v1/leads/:id` | Authenticated staff |
+| GET | `/api/v1/companies` | Authenticated staff |
+| POST | `/api/v1/companies` | Authenticated staff |
+| GET | `/api/v1/contacts` | Authenticated staff |
+| POST | `/api/v1/contacts` | Authenticated staff |
+| GET | `/api/v1/leads/:id/activities` | Authenticated staff |
+| POST | `/api/v1/leads/:id/activities` | Authenticated staff |
 
 Error contract:
 
@@ -105,6 +110,7 @@ cp .env.example .env.local
 # Compose credentials are development-only values from docker-compose.yml — never reuse them in production.
 npm install --prefix server
 npm run db:migrate
+npm run staff:create -- --email you@example.com --password 'a-long-passphrase' --name 'Your Name'
 npm run dev:api
 ```
 
@@ -128,7 +134,12 @@ npm run test:web
 | `API_PORT` | API | Default `3001` |
 | `API_HOST` | API | Default `127.0.0.1` |
 | `CORS_ORIGIN` | API | Comma-separated allowed origins. `*` is refused in production. |
-| `STAFF_ROUTES_ENABLED` | API | Unauthenticated staff routes. Default on in development/test, off in production. |
+| `STAFF_ROUTES_ENABLED` | API | Staff CRM routes. Default on in development/test, off in production. When on, they require authentication. |
+| `AUTH_SESSION_SECRET` | API | Required. ≥32 characters. HMAC key for session tokens. |
+| `AUTH_SESSION_TTL_SECONDS` | API | Absolute session lifetime. Default `43200`. |
+| `AUTH_COOKIE_NAME` | API | Default `sst_staff_session`. |
+| `AUTH_COOKIE_SECURE` | API | Default true in production. Production requires true. |
+| `AUTH_COOKIE_SAMESITE` | API | `Lax` (default), `Strict`, or `None`. |
 | `ENABLE_HSTS` | API | Opt-in HSTS. Default off. |
 | `TRUST_PROXY` | API | Trust one reverse proxy. Default off. |
 | `NODE_ENV` | API | `development` \| `test` \| `production` |
@@ -145,8 +156,8 @@ P5A baseline: [docs/security/security-baseline.md](../security/security-baseline
 - In-memory rate limits (per process, per IP + route). Inquiry: 20 / 15 minutes. Global: 120 / minute.
 - Honeypot field `website` and optional `formStartedAt` timing.
 - CORS is origin-restricted. Unexpected origins are rejected.
-- Staff routes are unauthenticated and must not be public.
-- No file storage, no authentication, no captcha, no third-party spam service.
+- Staff routes require authentication and must not be public. There is no RBAC yet.
+- No file storage, no captcha, no third-party spam service, no password reset, no MFA.
 - Client-side file checks are UX only. Attachments are currently not transmitted or stored.
 - Vite headers are not production headers.
 
@@ -170,7 +181,7 @@ Internet → HTTPS → static website
                 → private PostgreSQL
 ```
 
-Do not expose PostgreSQL to the internet. Do not reverse-proxy staff routes until authentication exists.
+Do not expose PostgreSQL to the internet. Do not reverse-proxy staff routes until authorization exists.
 
 ## Future entities (documented only)
 

@@ -10,9 +10,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "migrate": "tsx src/db/cli.ts migrate",
     "db:reset": "tsx src/db/cli.ts reset",
+    "staff:create": "tsx src/auth/createStaffCli.ts",
     "test": "tsx --test --test-concurrency=1 test/**/*.test.ts"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.1",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",

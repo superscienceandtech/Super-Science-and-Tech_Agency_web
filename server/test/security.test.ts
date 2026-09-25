@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { errorHandler } from '../src/middleware/errorHandler.ts'
 import { loadConfig } from '../src/config/env.ts'
-import { createTestApp, inquiryBody, json, raw, testDatabaseUrl } from './helpers.ts'
+import { createTestApp, inquiryBody, json, raw, TEST_SESSION_SECRET, testDatabaseUrl } from './helpers.ts'
 
 const ctx = await createTestApp()
 after(async () => {
@@ -223,6 +223,7 @@ test('production config rejects wildcard CORS and public staff binds', () => {
         NODE_ENV: 'production',
         DATABASE_URL: testDatabaseUrl,
         CORS_ORIGIN: '*',
+        AUTH_SESSION_SECRET: TEST_SESSION_SECRET,
       }),
     /CORS_ORIGIN must not be \*/,
   )
@@ -234,6 +235,7 @@ test('production config rejects wildcard CORS and public staff binds', () => {
         CORS_ORIGIN: 'https://superscience.tech',
         API_HOST: '0.0.0.0',
         STAFF_ROUTES_ENABLED: 'true',
+        AUTH_SESSION_SECRET: TEST_SESSION_SECRET,
       }),
     /STAFF_ROUTES_ENABLED cannot be true/,
   )

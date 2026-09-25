@@ -31,6 +31,10 @@ export function originNotAllowedError() {
   return new HttpError(403, 'ORIGIN_NOT_ALLOWED', 'The request origin is not allowed.')
 }
 
+export function unauthorizedError() {
+  return new HttpError(401, 'UNAUTHENTICATED', 'Authentication is required.')
+}
+
 export function databaseError() {
   return new HttpError(503, 'DATABASE_UNAVAILABLE', 'The service is temporarily unavailable.')
 }

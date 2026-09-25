@@ -17,9 +17,10 @@ export type CreateAppOptions = {
   env: AppEnv
   pool: Pool
   inquiryRateMax?: number
+  loginRateMax?: number
 }
 
-export function createApp({ env, pool, inquiryRateMax = 20 }: CreateAppOptions) {
+export function createApp({ env, pool, inquiryRateMax = 20, loginRateMax = 10 }: CreateAppOptions) {
   const app = express()
   app.disable('x-powered-by')
   app.set('trust proxy', env.TRUST_PROXY ? 1 : false)
@@ -30,6 +31,7 @@ export function createApp({ env, pool, inquiryRateMax = 20 }: CreateAppOptions) 
   app.use(
     cors({
       origin: corsOriginOption(env),
+      credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Accept', 'X-Request-Id'],
       maxAge: 600,
@@ -39,7 +41,14 @@ export function createApp({ env, pool, inquiryRateMax = 20 }: CreateAppOptions) 
   app.use(createRateLimiter({ windowMs: 60_000, max: 120 }))
 
   app.get('/health', asyncHandler(healthController(pool)))
-  app.use('/api/v1', createV1Router(pool, { inquiryRateMax, staffRoutesEnabled: env.STAFF_ROUTES_ENABLED }))
+  app.use(
+    '/api/v1',
+    createV1Router(pool, env, {
+      inquiryRateMax,
+      loginRateMax,
+      staffRoutesEnabled: env.STAFF_ROUTES_ENABLED,
+    }),
+  )
 
   app.use((req, _res, next) => {
     next(new HttpError(404, 'NOT_FOUND', `No route for ${req.method} ${req.path}`))

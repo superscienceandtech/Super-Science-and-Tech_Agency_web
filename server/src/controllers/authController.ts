@@ -1,0 +1,30 @@
+import type { Request, Response } from 'express'
+import type { AppEnv } from '../config/env.ts'
+import type { Pool } from '../db/pool.ts'
+import { authenticateStaffToken, loginStaff, logoutStaff } from '../auth/authService.ts'
+import { clearSessionCookie, readSessionToken, serializeSessionCookie } from '../auth/cookie.ts'
+import { loginSchema } from '../auth/validation.ts'
+import { toStaffPublic } from '../auth/domain.ts'
+import { parseOrThrow } from '../validation/parse.ts'
+
+export function authController(pool: Pool, env: AppEnv) {
+  return {
+    login: async (req: Request, res: Response) => {
+      const input = parseOrThrow(loginSchema, req.body)
+      const result = await loginStaff(pool, env, input, req.requestId)
+      res.setHeader('Set-Cookie', serializeSessionCookie(env, result.token))
+      res.status(200).json({ data: result.user })
+    },
+    logout: async (req: Request, res: Response) => {
+      const token = readSessionToken(req.headers.cookie, env.AUTH_COOKIE_NAME)
+      await logoutStaff(pool, env, token, req.requestId)
+      res.setHeader('Set-Cookie', clearSessionCookie(env))
+      res.status(204).end()
+    },
+    me: async (req: Request, res: Response) => {
+      const token = readSessionToken(req.headers.cookie, env.AUTH_COOKIE_NAME)
+      const { user } = await authenticateStaffToken(pool, env, token)
+      res.json({ data: toStaffPublic(user) })
+    },
+  }
+}

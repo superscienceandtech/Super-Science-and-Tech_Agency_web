@@ -1,8 +1,8 @@
 # Threat model
 
-This document describes the current Super Science and Tech attack surface after P5A. It is not a penetration-test report and does not claim that risks are eliminated.
+This document describes the current Super Science and Tech attack surface after P5B. It is not a penetration-test report and does not claim that risks are eliminated.
 
-P5A is production security hardening of the public site and Lead & CRM foundation. Authentication, authorization, Client Portal, and Agency OS are not implemented.
+P5A is production security hardening of the public site and Lead & CRM foundation. P5B adds staff authentication. Authorization, Client Portal, and Agency OS are not implemented.
 
 ## 1. Public website
 
@@ -31,11 +31,11 @@ P5A is production security hardening of the public site and Lead & CRM foundatio
 | | |
 | --- | --- |
 | **Asset** | Leads, companies, contacts, activities |
-| **Threat** | Unauthenticated read/write of customer data if staff routes are reachable |
-| **Attack vector** | Binding the API to a public interface; reverse-proxying `/api/v1` wholesale; guessing `/leads` |
-| **Mitigation** | Default bind `127.0.0.1`. Production default `STAFF_ROUTES_ENABLED=false`. Production refuses staff routes unless the API host is loopback. Staff routes return the same 404 contract as unknown routes when disabled. See [staff-api.md](staff-api.md). |
+| **Threat** | Unauthorized read/write of customer data if staff routes are reachable |
+| **Attack vector** | Binding the API to a public interface; reverse-proxying `/api/v1` wholesale; stolen staff password or session cookie |
+| **Mitigation** | Default bind `127.0.0.1`. Production default `STAFF_ROUTES_ENABLED=false`. Production refuses staff routes unless the API host is loopback. Disabled staff routes return 404. Enabled staff routes require an active session. See [staff-api.md](staff-api.md) and [authentication.md](authentication.md). |
 | **Current status** | Partially mitigated |
-| **Remaining risk** | Staff routes remain unauthenticated when enabled. Anyone who can reach the process can list and mutate CRM records. This is not authentication. |
+| **Remaining risk** | No RBAC. Any authenticated staff user can read and mutate every CRM record on enabled routes. Session cookies are still valuable if stolen. |
 
 ## 4. PostgreSQL
 
@@ -52,7 +52,7 @@ P5A is production security hardening of the public site and Lead & CRM foundatio
 
 | | |
 | --- | --- |
-| **Asset** | Database URL, bind address, CORS list |
+| **Asset** | Database URL, bind address, CORS list, `AUTH_SESSION_SECRET` |
 | **Threat** | Committed secrets, leaked `.env`, hardcoded credentials |
 | **Attack vector** | Accidental `git add`; copying production values into docs or tests |
 | **Mitigation** | `.env` and `.env.*` are gitignored except `.env.example`. Example file uses placeholders. Startup validation fails if required values are missing. |
@@ -81,16 +81,16 @@ P5A is production security hardening of the public site and Lead & CRM foundatio
 | **Current status** | Documented; not deployed by this repository |
 | **Remaining risk** | No host, TLS terminator, WAF, or backup job is configured here. Deployment remains a later phase. |
 
-## 8. Future authenticated staff system
+## 8. Staff authentication
 
 | | |
 | --- | --- |
-| **Asset** | Future staff identities, sessions, audit trail |
-| **Threat** | Session theft, privilege abuse, missing audit |
-| **Attack vector** | Not applicable yet — no login exists |
-| **Mitigation** | None implemented. Required later: authentication, authorization, audit logging. |
-| **Current status** | Not implemented |
-| **Remaining risk** | Full. Do not treat loopback binding as a substitute for login. |
+| **Asset** | Staff identities, password hashes, sessions |
+| **Threat** | Credential stuffing, session theft, account enumeration, CSRF |
+| **Attack vector** | Login brute force; XSS reading a non-HttpOnly token; cross-site POSTs; stolen `AUTH_SESSION_SECRET` |
+| **Mitigation** | Argon2id hashes; generic login errors; login rate limits; HttpOnly cookie; HMAC-stored session token; SameSite=Lax plus origin checks on mutations; production Secure cookies. See [authentication.md](authentication.md). |
+| **Current status** | Partially mitigated |
+| **Remaining risk** | No MFA, no password reset, no RBAC, no full audit log. CSRF still allows missing Origin for non-browser tools. In-memory rate limits do not share across processes. |
 
 ## 9. Future Client Portal
 

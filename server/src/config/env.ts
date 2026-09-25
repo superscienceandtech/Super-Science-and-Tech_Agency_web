@@ -26,13 +26,23 @@ const EnvSchema = z.object({
   STAFF_ROUTES_ENABLED: booleanFlag,
   ENABLE_HSTS: booleanFlag,
   TRUST_PROXY: booleanFlag,
+  AUTH_SESSION_SECRET: z.string().optional(),
+  AUTH_SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(43_200),
+  AUTH_COOKIE_NAME: z.string().min(1).default('sst_staff_session'),
+  AUTH_COOKIE_SECURE: booleanFlag,
+  AUTH_COOKIE_SAMESITE: z.enum(['Lax', 'Strict', 'None']).default('Lax'),
 })
 
-export type AppEnv = Omit<z.infer<typeof EnvSchema>, 'STAFF_ROUTES_ENABLED' | 'ENABLE_HSTS' | 'TRUST_PROXY'> & {
+export type AppEnv = Omit<
+  z.infer<typeof EnvSchema>,
+  'STAFF_ROUTES_ENABLED' | 'ENABLE_HSTS' | 'TRUST_PROXY' | 'AUTH_COOKIE_SECURE' | 'AUTH_SESSION_SECRET'
+> & {
   corsOrigins: string[]
   STAFF_ROUTES_ENABLED: boolean
   ENABLE_HSTS: boolean
   TRUST_PROXY: boolean
+  AUTH_COOKIE_SECURE: boolean
+  AUTH_SESSION_SECRET: string
 }
 
 export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSchema>, string>> = {}): AppEnv {
@@ -45,6 +55,11 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
     STAFF_ROUTES_ENABLED: overrides.STAFF_ROUTES_ENABLED ?? process.env.STAFF_ROUTES_ENABLED,
     ENABLE_HSTS: overrides.ENABLE_HSTS ?? process.env.ENABLE_HSTS,
     TRUST_PROXY: overrides.TRUST_PROXY ?? process.env.TRUST_PROXY,
+    AUTH_SESSION_SECRET: overrides.AUTH_SESSION_SECRET ?? process.env.AUTH_SESSION_SECRET,
+    AUTH_SESSION_TTL_SECONDS: overrides.AUTH_SESSION_TTL_SECONDS ?? process.env.AUTH_SESSION_TTL_SECONDS,
+    AUTH_COOKIE_NAME: overrides.AUTH_COOKIE_NAME ?? process.env.AUTH_COOKIE_NAME,
+    AUTH_COOKIE_SECURE: overrides.AUTH_COOKIE_SECURE ?? process.env.AUTH_COOKIE_SECURE,
+    AUTH_COOKIE_SAMESITE: overrides.AUTH_COOKIE_SAMESITE ?? process.env.AUTH_COOKIE_SAMESITE,
   })
 
   if (!parsed.success) {
@@ -67,11 +82,25 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
   const staffRoutesEnabled = parsed.data.STAFF_ROUTES_ENABLED ?? parsed.data.NODE_ENV !== 'production'
   const enableHsts = parsed.data.ENABLE_HSTS ?? false
   const trustProxy = parsed.data.TRUST_PROXY ?? false
+  const cookieSecure = parsed.data.AUTH_COOKIE_SECURE ?? parsed.data.NODE_ENV === 'production'
+  const sessionSecret = parsed.data.AUTH_SESSION_SECRET
 
   if (parsed.data.NODE_ENV === 'production' && staffRoutesEnabled && !isLoopbackHost(parsed.data.API_HOST)) {
     throw new Error(
       'Invalid environment configuration. STAFF_ROUTES_ENABLED cannot be true in production unless API_HOST is a loopback address.',
     )
+  }
+
+  if (!sessionSecret || sessionSecret.length < 32) {
+    throw new Error('Invalid environment configuration. AUTH_SESSION_SECRET must be at least 32 characters.')
+  }
+
+  if (parsed.data.NODE_ENV === 'production' && !cookieSecure) {
+    throw new Error('Invalid environment configuration. AUTH_COOKIE_SECURE must be true in production.')
+  }
+
+  if (parsed.data.AUTH_COOKIE_SAMESITE === 'None' && !cookieSecure) {
+    throw new Error('Invalid environment configuration. SameSite=None requires AUTH_COOKIE_SECURE=true.')
   }
 
   return {
@@ -80,5 +109,7 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
     STAFF_ROUTES_ENABLED: staffRoutesEnabled,
     ENABLE_HSTS: enableHsts,
     TRUST_PROXY: trustProxy,
+    AUTH_COOKIE_SECURE: cookieSecure,
+    AUTH_SESSION_SECRET: sessionSecret,
   }
 }

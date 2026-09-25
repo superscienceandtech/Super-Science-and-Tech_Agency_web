@@ -11,13 +11,14 @@ The content policy is evidence-first: no invented clients, testimonials, metrics
 - P2: React Router public routes, content-driven detail pages, breadcrumbs, route metadata, sitemap generation, prerendered HTML.
 - P3: production hardening — readable type, touch targets, self-hosted Manrope, route error boundary, SEO/social-card honesty, preview security headers.
 - P4: Lead & CRM foundation — Express API, PostgreSQL, project inquiry → lead.
-- P5A (current): production security hardening — API headers, CORS, staff-route isolation, threat model. Authentication, RBAC, Client Portal, Agency OS, payments and AI Operations are not implemented.
+- P5A: production security hardening — API headers, CORS, staff-route isolation, threat model.
+- P5B (current): staff authentication foundation — StaffUser, Argon2id passwords, server-side sessions, HttpOnly cookie. RBAC, Client Portal, Agency OS, payments and AI Operations are not implemented.
 
 **The intake form claims receipt only after `POST /api/v1/project-inquiries` returns 2xx.** When `VITE_INTAKE_ENDPOINT` is empty, the form still uses the honest mailto fallback: **Brief prepared / not yet sent**.
 
 CRM setup, entities, and API notes: [docs/crm/README.md](docs/crm/README.md).
 
-Security baseline, threat model, and staff-API limitation: [docs/security/security-baseline.md](docs/security/security-baseline.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/staff-api.md](docs/security/staff-api.md).
+Security baseline, authentication, threat model, and staff-API limitation: [docs/security/security-baseline.md](docs/security/security-baseline.md), [docs/security/authentication.md](docs/security/authentication.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/staff-api.md](docs/security/staff-api.md).
 
 **Client Portal is not implemented yet.** The "Client login" control is a placeholder and only shows a notice.
 
@@ -70,6 +71,8 @@ Website + CRM API:
 docker compose up -d postgres
 npm install --prefix server
 npm run db:migrate
+# set AUTH_SESSION_SECRET in .env.local, then:
+npm run staff:create -- --email you@example.com --password 'a-long-passphrase' --name 'Your Name'
 npm run dev:api      # http://127.0.0.1:3001
 # in another terminal, with VITE_INTAKE_ENDPOINT set in .env.local:
 npm run dev
@@ -95,7 +98,12 @@ Copy `.env.example` to `.env.local` (git-ignored).
 | `DATABASE_URL` | PostgreSQL URL for the API. |
 | `API_PORT` / `API_HOST` | API listen address. Defaults: `3001` / `127.0.0.1`. |
 | `CORS_ORIGIN` | Comma-separated allowed browser origins. `*` is refused in production. |
-| `STAFF_ROUTES_ENABLED` | Unauthenticated CRM routes. Default `true` in development/test, `false` in production. |
+| `STAFF_ROUTES_ENABLED` | Staff CRM routes. Default `true` in development/test, `false` in production. When enabled, they require authentication. |
+| `AUTH_SESSION_SECRET` | Required. ≥32 characters. HMAC key for staff session tokens. Never commit a real value. |
+| `AUTH_SESSION_TTL_SECONDS` | Absolute staff session lifetime. Default `43200`. |
+| `AUTH_COOKIE_NAME` | Default `sst_staff_session`. |
+| `AUTH_COOKIE_SECURE` | Default true in production. Production requires true (HTTPS). |
+| `AUTH_COOKIE_SAMESITE` | `Lax` (default), `Strict`, or `None`. |
 | `ENABLE_HSTS` | API HSTS header. Default `false`. Enable only when HTTPS is guaranteed. |
 | `TRUST_PROXY` | Trust one reverse proxy for client IP. Default `false`. |
 
@@ -114,8 +122,9 @@ See `.env.example`, [docs/crm/README.md](docs/crm/README.md), and [docs/security
 
 ## Current limitations
 
-- Authentication and authorization are not implemented
-- CRM staff routes are unauthenticated; they default off in production and must stay off the public internet. See [docs/security/staff-api.md](docs/security/staff-api.md)
+- Staff authentication is implemented; authorization / RBAC is not
+- CRM staff routes require a session when enabled; they default off in production and must stay off the public internet. See [docs/security/staff-api.md](docs/security/staff-api.md) and [docs/security/authentication.md](docs/security/authentication.md)
+- Password reset and MFA are not implemented
 - No file storage: selected attachments are not transmitted
 - Briefs go to email only when `VITE_INTAKE_ENDPOINT` is empty
 - No privacy policy page yet; the consent copy is intentionally minimal and has a placeholder for a future link

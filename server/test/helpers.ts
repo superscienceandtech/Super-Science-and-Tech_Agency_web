@@ -1,4 +1,6 @@
 import type { Express } from 'express'
+import { createStaffUser } from '../src/auth/authService.ts'
+import { findStaffUserByEmail } from '../src/auth/staffUserRepository.ts'
 import { loadConfig } from '../src/config/env.ts'
 import { createApp } from '../src/app.ts'
 import { createPool, type Pool } from '../src/db/pool.ts'
@@ -9,21 +11,66 @@ const testDatabaseUrl =
 
 export { testDatabaseUrl }
 
+export const TEST_STAFF_EMAIL = 'staff@example.com'
+export const TEST_STAFF_PASSWORD = 'test-staff-passphrase'
+export const TEST_SESSION_SECRET = 'test-session-secret-not-for-production-use'
+
+const defaultCookies = new WeakMap<Express, string>()
+
 export async function createTestApp(
   overrides: Parameters<typeof loadConfig>[0] = {},
-  options: { inquiryRateMax?: number; reset?: boolean } = {},
-): Promise<{ app: Express; pool: Pool }> {
+  options: { inquiryRateMax?: number; loginRateMax?: number; reset?: boolean; authenticate?: boolean } = {},
+): Promise<{ app: Express; pool: Pool; cookie: string }> {
   const env = loadConfig({
     NODE_ENV: 'test',
     DATABASE_URL: testDatabaseUrl,
     API_PORT: '3001',
     CORS_ORIGIN: 'http://127.0.0.1:5173',
+    AUTH_SESSION_SECRET: TEST_SESSION_SECRET,
+    AUTH_COOKIE_SECURE: 'false',
+    AUTH_COOKIE_SAMESITE: 'Lax',
     ...overrides,
   })
   const pool = createPool(env.DATABASE_URL)
   if (options.reset !== false) await resetDatabase(pool)
-  const app = createApp({ env, pool, inquiryRateMax: options.inquiryRateMax ?? 1000 })
-  return { app, pool }
+  const app = createApp({
+    env,
+    pool,
+    inquiryRateMax: options.inquiryRateMax ?? 1000,
+    loginRateMax: options.loginRateMax ?? 1000,
+  })
+
+  let cookie = ''
+  if (options.authenticate !== false) {
+    cookie = await authenticateTestStaff(app, pool, env)
+    defaultCookies.set(app, cookie)
+  }
+  return { app, pool, cookie }
+}
+
+export async function authenticateTestStaff(
+  app: Express,
+  pool: Pool,
+  env: ReturnType<typeof loadConfig>,
+  input: { email?: string; password?: string; displayName?: string } = {},
+) {
+  const email = input.email ?? TEST_STAFF_EMAIL
+  const password = input.password ?? TEST_STAFF_PASSWORD
+  if (!(await findStaffUserByEmail(pool, email))) {
+    await createStaffUser(pool, env, {
+      email,
+      password,
+      displayName: input.displayName ?? 'Test Staff',
+    })
+  }
+  const response = await json(app, {
+    method: 'POST',
+    path: '/api/v1/auth/login',
+    body: { email, password },
+    cookie: '',
+  })
+  if (response.status !== 200) throw new Error(`Test login failed with ${response.status}`)
+  return cookieFrom(response.headers) ?? ''
 }
 
 export function inquiryBody(overrides: Record<string, unknown> = {}) {
@@ -50,19 +97,27 @@ export type JsonResponse = {
 
 export async function json(
   app: Express,
-  options: { method?: string; path: string; body?: unknown; headers?: Record<string, string> },
+  options: {
+    method?: string
+    path: string
+    body?: unknown
+    headers?: Record<string, string>
+    cookie?: string
+  },
 ): Promise<JsonResponse> {
   const { createServer } = await import('node:http')
   const server = createServer(app)
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const address = server.address()
   if (!address || typeof address === 'string') throw new Error('No test server address')
+  const cookie = options.cookie === undefined ? defaultCookies.get(app) : options.cookie
   try {
     const response = await fetch(`http://127.0.0.1:${address.port}${options.path}`, {
       method: options.method ?? 'GET',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        ...(cookie ? { Cookie: cookie } : {}),
         ...options.headers,
       },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -80,18 +135,20 @@ export async function json(
 
 export async function raw(
   app: Express,
-  options: { method?: string; path: string; body?: string; headers?: Record<string, string> },
+  options: { method?: string; path: string; body?: string; headers?: Record<string, string>; cookie?: string },
 ): Promise<JsonResponse> {
   const { createServer } = await import('node:http')
   const server = createServer(app)
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const address = server.address()
   if (!address || typeof address === 'string') throw new Error('No test server address')
+  const cookie = options.cookie === undefined ? defaultCookies.get(app) : options.cookie
   try {
     const response = await fetch(`http://127.0.0.1:${address.port}${options.path}`, {
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',
+        ...(cookie ? { Cookie: cookie } : {}),
         ...options.headers,
       },
       body: options.body,
@@ -109,4 +166,16 @@ export async function raw(
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
   }
+}
+
+export function cookieFrom(headers: Headers, name = 'sst_staff_session') {
+  const lines = headers.getSetCookie?.() ?? []
+  const match = lines.find((line) => line.startsWith(`${name}=`))
+  if (!match) return undefined
+  return match.split(';')[0]
+}
+
+export function cookieAttributes(headers: Headers, name = 'sst_staff_session') {
+  const lines = headers.getSetCookie?.() ?? []
+  return lines.find((line) => line.startsWith(`${name}=`))
 }
