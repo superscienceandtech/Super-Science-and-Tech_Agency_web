@@ -46,3 +46,7 @@ export function conflictError(message: string) {
 export function databaseError() {
   return new HttpError(503, 'DATABASE_UNAVAILABLE', 'The service is temporarily unavailable.')
 }
+
+export function storageUnavailableError() {
+  return new HttpError(503, 'STORAGE_UNAVAILABLE', 'The document is temporarily unavailable.')
+}

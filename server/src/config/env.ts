@@ -3,6 +3,8 @@ import { resolve } from 'node:path'
 import { config as loadEnv } from 'dotenv'
 import { z } from 'zod'
 import { isLoopbackHost } from '../http/loopback.ts'
+import { DEFAULT_STORAGE_MAX_BYTES } from '../storage/content.ts'
+import { defaultStorageLocalDir } from '../storage/paths.ts'
 
 const root = resolve(import.meta.dirname, '../../..')
 if (existsSync(resolve(root, '.env'))) loadEnv({ path: resolve(root, '.env') })
@@ -32,11 +34,23 @@ const EnvSchema = z.object({
   AUTH_CLIENT_COOKIE_NAME: z.string().min(1).default('sst_client_session'),
   AUTH_COOKIE_SECURE: booleanFlag,
   AUTH_COOKIE_SAMESITE: z.enum(['Lax', 'Strict', 'None']).default('Lax'),
+  STORAGE_PROVIDER: z.enum(['memory', 'local']).optional(),
+  STORAGE_LOCAL_DIR: z.string().min(1).optional(),
+  STORAGE_MAX_BYTES: z.coerce.number().int().positive().max(50 * 1024 * 1024).optional(),
+  STORAGE_ALLOW_LOCAL: booleanFlag,
 })
 
 export type AppEnv = Omit<
   z.infer<typeof EnvSchema>,
-  'STAFF_ROUTES_ENABLED' | 'ENABLE_HSTS' | 'TRUST_PROXY' | 'AUTH_COOKIE_SECURE' | 'AUTH_SESSION_SECRET'
+  | 'STAFF_ROUTES_ENABLED'
+  | 'ENABLE_HSTS'
+  | 'TRUST_PROXY'
+  | 'AUTH_COOKIE_SECURE'
+  | 'AUTH_SESSION_SECRET'
+  | 'STORAGE_PROVIDER'
+  | 'STORAGE_LOCAL_DIR'
+  | 'STORAGE_MAX_BYTES'
+  | 'STORAGE_ALLOW_LOCAL'
 > & {
   corsOrigins: string[]
   STAFF_ROUTES_ENABLED: boolean
@@ -44,6 +58,10 @@ export type AppEnv = Omit<
   TRUST_PROXY: boolean
   AUTH_COOKIE_SECURE: boolean
   AUTH_SESSION_SECRET: string
+  STORAGE_PROVIDER: 'memory' | 'local'
+  STORAGE_LOCAL_DIR: string
+  STORAGE_MAX_BYTES: number
+  STORAGE_ALLOW_LOCAL: boolean
 }
 
 export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSchema>, string>> = {}): AppEnv {
@@ -62,6 +80,10 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
     AUTH_CLIENT_COOKIE_NAME: overrides.AUTH_CLIENT_COOKIE_NAME ?? process.env.AUTH_CLIENT_COOKIE_NAME,
     AUTH_COOKIE_SECURE: overrides.AUTH_COOKIE_SECURE ?? process.env.AUTH_COOKIE_SECURE,
     AUTH_COOKIE_SAMESITE: overrides.AUTH_COOKIE_SAMESITE ?? process.env.AUTH_COOKIE_SAMESITE,
+    STORAGE_PROVIDER: overrides.STORAGE_PROVIDER ?? process.env.STORAGE_PROVIDER,
+    STORAGE_LOCAL_DIR: overrides.STORAGE_LOCAL_DIR ?? process.env.STORAGE_LOCAL_DIR,
+    STORAGE_MAX_BYTES: overrides.STORAGE_MAX_BYTES ?? process.env.STORAGE_MAX_BYTES,
+    STORAGE_ALLOW_LOCAL: overrides.STORAGE_ALLOW_LOCAL ?? process.env.STORAGE_ALLOW_LOCAL,
   })
 
   if (!parsed.success) {
@@ -109,6 +131,10 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
     throw new Error('Invalid environment configuration. AUTH_CLIENT_COOKIE_NAME must differ from AUTH_COOKIE_NAME.')
   }
 
+  const storageProvider =
+    parsed.data.STORAGE_PROVIDER ?? (parsed.data.NODE_ENV === 'test' ? 'memory' : 'local')
+  const storageAllowLocal = parsed.data.STORAGE_ALLOW_LOCAL ?? false
+
   return {
     ...parsed.data,
     corsOrigins,
@@ -117,5 +143,9 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
     TRUST_PROXY: trustProxy,
     AUTH_COOKIE_SECURE: cookieSecure,
     AUTH_SESSION_SECRET: sessionSecret,
+    STORAGE_PROVIDER: storageProvider,
+    STORAGE_LOCAL_DIR: parsed.data.STORAGE_LOCAL_DIR ?? defaultStorageLocalDir(),
+    STORAGE_MAX_BYTES: parsed.data.STORAGE_MAX_BYTES ?? DEFAULT_STORAGE_MAX_BYTES,
+    STORAGE_ALLOW_LOCAL: storageAllowLocal,
   }
 }

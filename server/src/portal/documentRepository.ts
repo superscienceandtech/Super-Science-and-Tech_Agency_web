@@ -17,6 +17,7 @@ function mapDocument(row: Record<string, unknown>): ClientDocument {
     mimeType: row.mime_type ? String(row.mime_type) : null,
     sizeBytes: row.size_bytes === null || row.size_bytes === undefined ? null : Number(row.size_bytes),
     storageKey: row.storage_key ? String(row.storage_key) : null,
+    contentSha256: row.content_sha256 ? String(row.content_sha256) : null,
     visibility: row.visibility as DocumentVisibility,
     status: row.status as DocumentStatus,
   }
@@ -25,6 +26,7 @@ function mapDocument(row: Record<string, unknown>): ClientDocument {
 export async function insertDocument(
   db: Db,
   input: {
+    id?: string
     organizationId: string
     projectId?: string
     name: string
@@ -32,16 +34,18 @@ export async function insertDocument(
     mimeType?: string
     sizeBytes?: number
     storageKey?: string
+    contentSha256?: string
     visibility: DocumentVisibility
     status: DocumentStatus
   },
 ): Promise<ClientDocument> {
   const result = await db.query(
     `INSERT INTO client_documents (
-       organization_id, project_id, name, description, mime_type, size_bytes, storage_key, visibility, status
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       id, organization_id, project_id, name, description, mime_type, size_bytes, storage_key, content_sha256, visibility, status
+     ) VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
      RETURNING *`,
     [
+      input.id ?? null,
       input.organizationId,
       input.projectId ?? null,
       input.name,
@@ -49,6 +53,7 @@ export async function insertDocument(
       input.mimeType ?? null,
       input.sizeBytes ?? null,
       input.storageKey ?? null,
+      input.contentSha256 ?? null,
       input.visibility,
       input.status,
     ],
@@ -111,4 +116,25 @@ export async function getClientVisibleDocument(
     [id, organizationId],
   )
   return result.rows[0] ? mapDocument(result.rows[0]) : undefined
+}
+
+export async function getDocumentById(db: Db, id: string): Promise<ClientDocument | undefined> {
+  const result = await db.query(`SELECT * FROM client_documents WHERE id = $1`, [id])
+  return result.rows[0] ? mapDocument(result.rows[0]) : undefined
+}
+
+export async function updateDocumentStatus(
+  db: Db,
+  id: string,
+  status: DocumentStatus,
+): Promise<ClientDocument | undefined> {
+  const result = await db.query(`UPDATE client_documents SET status = $2 WHERE id = $1 RETURNING *`, [id, status])
+  return result.rows[0] ? mapDocument(result.rows[0]) : undefined
+}
+
+export async function listDocumentStorageKeys(db: Db): Promise<string[]> {
+  const result = await db.query<{ storage_key: string }>(
+    `SELECT storage_key FROM client_documents WHERE storage_key IS NOT NULL`,
+  )
+  return result.rows.map((row) => row.storage_key)
 }

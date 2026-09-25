@@ -46,11 +46,13 @@ Client DTO: `id`, `name`, `slug`, `description`, `status`, `createdAt`, `updated
 
 ## Document metadata
 
-`client_documents` are metadata only. Default visibility is `INTERNAL`. Clients see a row only when `visibility = CLIENT` and `status = AVAILABLE`.
+`client_documents` remain a deliberate client projection. Default visibility is `INTERNAL`. Clients see a row only when `visibility = CLIENT` and `status = AVAILABLE`.
 
-`storage_key` is an opaque future-storage reference. It is never returned. There is no S3/R2/local upload in this phase.
+`storage_key` is an opaque generated object key. It is never returned. `content_sha256` is server-side integrity data and is also omitted from DTOs.
 
 Client DTO: `id`, `projectId`, `name`, `description`, `mimeType`, `sizeBytes`, `status`, `createdAt`, `updatedAt`.
+
+Authorized clients may `GET /client/documents/:id/download`. Delivery is a server stream after the P6/P7 authorization chain. INTERNAL and WITHDRAWN documents return 404. Clients cannot upload. Agency ingest is CLI/service-only. Details: [file-storage.md](file-storage.md).
 
 Optional `?projectId=` filters inside the active organization. A project from another organization matches nothing.
 
@@ -83,9 +85,9 @@ Object reads and nested writes that fall outside the active organization return 
 
 List endpoints use `page` and `limit` (default 20, max 100), matching the staff directory. Ordering is server-fixed: projects and conversations by `updated_at DESC`, documents by `created_at DESC`, messages by `created_at ASC`.
 
-## Future file storage
+## File storage
 
-A later phase may resolve `storage_key` through a storage adapter and issue downloads. P7 does not implement providers, uploads, or presigned URLs.
+P8 implements the storage abstraction and client download. Production private-bucket wiring remains a deployment task. See [file-storage.md](file-storage.md).
 
 ## Future portal UI
 

@@ -51,6 +51,7 @@ export type ClientDocument = {
   mimeType: string | null
   sizeBytes: number | null
   storageKey: string | null
+  contentSha256: string | null
   visibility: DocumentVisibility
   status: DocumentStatus
 }

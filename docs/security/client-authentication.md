@@ -75,6 +75,7 @@ Cookie name: `sst_client_session` (`AUTH_CLIENT_COOKIE_NAME`). It must differ fr
 | GET | `/api/v1/client/projects/:id/milestones` | `portal.projects.read` |
 | GET | `/api/v1/client/documents` | `portal.documents.read` |
 | GET | `/api/v1/client/documents/:id` | `portal.documents.read` |
+| GET | `/api/v1/client/documents/:id/download` | `portal.documents.read` plus CLIENT + AVAILABLE + organization match |
 | GET | `/api/v1/client/messages/conversations` | `portal.messages.read` |
 | GET | `/api/v1/client/messages/conversations/:id` | `portal.messages.read` |
 | POST | `/api/v1/client/messages/conversations` | `portal.messages.create` |
@@ -109,7 +110,7 @@ A client can select an organization only when:
 | `CLIENT_MEMBER` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `CLIENT_ADMIN` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-P7 seeds the project, document, and message permissions. Upload/delete permissions are still reserved. Resource rules: [client-portal-resources.md](../architecture/client-portal-resources.md).
+P7 seeds the project, document, and message permissions. Upload/delete permissions remain reserved. Document download uses `portal.documents.read` only; it does not grant storage write. Resource rules: [client-portal-resources.md](../architecture/client-portal-resources.md). Storage: [file-storage.md](../architecture/file-storage.md).
 
 Staff roles cannot appear in client grants. Client roles cannot appear in staff grants.
 
@@ -131,12 +132,12 @@ Clients do not receive CRM, staff directory, or organization-administration APIs
 
 ## Logging
 
-Structured events only: `CLIENT_LOGIN_SUCCESS`, `CLIENT_LOGIN_FAILURE`, `CLIENT_LOGOUT`, `CLIENT_AUTHORIZATION_DENIED`, `CLIENT_ORGANIZATION_SELECTED`, `CLIENT_USER_CREATED`. No passwords, tokens, hashes, or secrets.
+Structured events only: `CLIENT_LOGIN_SUCCESS`, `CLIENT_LOGIN_FAILURE`, `CLIENT_LOGOUT`, `CLIENT_AUTHORIZATION_DENIED`, `CLIENT_ORGANIZATION_SELECTED`, `CLIENT_USER_CREATED`, plus document events in [file-storage.md](../architecture/file-storage.md). No passwords, tokens, hashes, storage keys, or secrets.
 
 ## Future Client Portal
 
-Portal UI, file binaries, contracts, and invoices remain later work. Do not reuse staff cookies. Do not treat `/client/auth/me` as a grant.
+Portal UI, contracts, and invoices remain later work. Do not reuse staff cookies. Do not treat `/client/auth/me` as a grant.
 
 ## Not in this phase
 
-Client Portal UI, binary file storage, contracts, invoices, support, MFA, password reset, public registration, and durable audit.
+Client Portal UI, client document upload, production bucket deployment, contracts, invoices, support, MFA, password reset, public registration, and durable audit.

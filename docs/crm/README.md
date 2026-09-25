@@ -87,6 +87,7 @@ Base: `/api/v1`
 | GET | `/api/v1/client/projects/:id/milestones` | `portal.projects.read` |
 | GET | `/api/v1/client/documents` | `portal.documents.read` |
 | GET | `/api/v1/client/documents/:id` | `portal.documents.read` |
+| GET | `/api/v1/client/documents/:id/download` | Streamed file after organization + visibility checks |
 | GET | `/api/v1/client/messages/conversations` | `portal.messages.read` |
 | POST | `/api/v1/client/messages/conversations` | `portal.messages.create` |
 | GET | `/api/v1/client/messages/conversations/:id` | `portal.messages.read` |
@@ -142,6 +143,7 @@ npm run staff:assign-role -- --email you@example.com --role ADMIN
 npm run staff:remove-role -- --email you@example.com --role SALES
 npm run client:create -- --email client@example.com --password 'a-long-passphrase' --name 'Client Name' --organization-slug org-a --role CLIENT_VIEWER
 npm run portal:create-project -- --organization-slug org-a --name 'First project'
+npm run portal:store-document -- --organization-slug org-a --file ./brief.pdf --name 'Q2 brief' --visibility CLIENT
 npm run dev:api
 ```
 
@@ -173,6 +175,9 @@ npm run test:web
 | `AUTH_COOKIE_SAMESITE` | API | `Lax` (default), `Strict`, or `None`. |
 | `ENABLE_HSTS` | API | Opt-in HSTS. Default off. |
 | `TRUST_PROXY` | API | Trust one reverse proxy. Default off. |
+| `STORAGE_PROVIDER` | API | `memory` (tests) or `local` (development). Not a production object store. |
+| `STORAGE_LOCAL_DIR` | API | Local adapter root. Default `.local/document-storage`. |
+| `STORAGE_MAX_BYTES` | API | Ingest/download size cap. Default 10 MiB. |
 | `NODE_ENV` | API | `development` \| `test` \| `production` |
 | `VITE_INTAKE_ENDPOINT` | Website | Full URL of `POST /api/v1/project-inquiries`. Empty keeps mailto. |
 

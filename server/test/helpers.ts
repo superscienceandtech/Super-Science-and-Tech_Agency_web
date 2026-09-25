@@ -9,6 +9,7 @@ import { loadConfig } from '../src/config/env.ts'
 import { createApp } from '../src/app.ts'
 import { createPool, type Pool } from '../src/db/pool.ts'
 import { resetDatabase } from '../src/db/migrate.ts'
+import { MemoryStorageProvider } from '../src/storage/memoryProvider.ts'
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? 'postgres://sst:sst@127.0.0.1:5433/sst_crm_test'
@@ -26,7 +27,7 @@ const defaultCookies = new WeakMap<Express, string>()
 export async function createTestApp(
   overrides: Parameters<typeof loadConfig>[0] = {},
   options: { inquiryRateMax?: number; loginRateMax?: number; reset?: boolean; authenticate?: boolean } = {},
-): Promise<{ app: Express; pool: Pool; cookie: string }> {
+): Promise<{ app: Express; pool: Pool; cookie: string; storage: MemoryStorageProvider }> {
   const env = loadConfig({
     NODE_ENV: 'test',
     DATABASE_URL: testDatabaseUrl,
@@ -39,9 +40,11 @@ export async function createTestApp(
   })
   const pool = createPool(env.DATABASE_URL)
   if (options.reset !== false) await resetDatabase(pool)
+  const storage = new MemoryStorageProvider()
   const app = createApp({
     env,
     pool,
+    storage,
     inquiryRateMax: options.inquiryRateMax ?? 1000,
     loginRateMax: options.loginRateMax ?? 1000,
   })
@@ -51,7 +54,7 @@ export async function createTestApp(
     cookie = await authenticateTestStaff(app, pool, env)
     defaultCookies.set(app, cookie)
   }
-  return { app, pool, cookie }
+  return { app, pool, cookie, storage }
 }
 
 export async function authenticateTestStaff(
@@ -169,6 +172,32 @@ export async function json(
       body: text ? (JSON.parse(text) as Record<string, unknown>) : {},
       headers: response.headers,
     }
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
+  }
+}
+
+export async function binary(
+  app: Express,
+  options: { method?: string; path: string; cookie?: string; headers?: Record<string, string> },
+): Promise<{ status: number; body: Buffer; headers: Headers; text: string }> {
+  const { createServer } = await import('node:http')
+  const server = createServer(app)
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('No test server address')
+  const cookie = options.cookie === undefined ? defaultCookies.get(app) : options.cookie
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}${options.path}`, {
+      method: options.method ?? 'GET',
+      headers: {
+        Accept: '*/*',
+        ...(cookie ? { Cookie: cookie } : {}),
+        ...options.headers,
+      },
+    })
+    const body = Buffer.from(await response.arrayBuffer())
+    return { status: response.status, body, headers: response.headers, text: body.toString('utf8') }
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
   }

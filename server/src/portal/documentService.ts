@@ -21,6 +21,7 @@ export async function createDocument(
     mimeType?: string
     sizeBytes?: number
     storageKey?: string
+    contentSha256?: string
     visibility?: DocumentVisibility
     status?: DocumentStatus
   },
@@ -39,6 +40,7 @@ export async function createDocument(
     mimeType: input.mimeType,
     sizeBytes: input.sizeBytes,
     storageKey: input.storageKey,
+    contentSha256: input.contentSha256,
     visibility: input.visibility ?? 'INTERNAL',
     status: input.status ?? 'AVAILABLE',
   })

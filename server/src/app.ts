@@ -11,16 +11,20 @@ import { createRateLimiter } from './middleware/rateLimit.ts'
 import { requestId } from './middleware/requestId.ts'
 import { securityHeaders } from './middleware/securityHeaders.ts'
 import { createV1Router } from './routes/v1.ts'
+import { createStorageProvider } from './storage/factory.ts'
+import type { StorageProvider } from './storage/types.ts'
 import { HttpError } from './validation/errors.ts'
 
 export type CreateAppOptions = {
   env: AppEnv
   pool: Pool
+  storage?: StorageProvider
   inquiryRateMax?: number
   loginRateMax?: number
 }
 
-export function createApp({ env, pool, inquiryRateMax = 20, loginRateMax = 10 }: CreateAppOptions) {
+export function createApp({ env, pool, storage, inquiryRateMax = 20, loginRateMax = 10 }: CreateAppOptions) {
+  const resolvedStorage = storage ?? createStorageProvider(env)
   const app = express()
   app.disable('x-powered-by')
   app.set('trust proxy', env.TRUST_PROXY ? 1 : false)
@@ -47,6 +51,7 @@ export function createApp({ env, pool, inquiryRateMax = 20, loginRateMax = 10 }:
       inquiryRateMax,
       loginRateMax,
       staffRoutesEnabled: env.STAFF_ROUTES_ENABLED,
+      storage: resolvedStorage,
     }),
   )
 

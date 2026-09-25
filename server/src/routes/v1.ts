@@ -24,11 +24,17 @@ import { requireStaffAuth } from '../auth/requireStaffAuth.ts'
 import { asyncHandler } from '../http/asyncHandler.ts'
 import { createRateLimiter } from '../middleware/rateLimit.ts'
 import { staffGuard } from '../middleware/staffGuard.ts'
+import type { StorageProvider } from '../storage/types.ts'
 
 export function createV1Router(
   pool: Pool,
   env: AppEnv,
-  options: { inquiryRateMax: number; loginRateMax: number; staffRoutesEnabled: boolean },
+  options: {
+    inquiryRateMax: number
+    loginRateMax: number
+    staffRoutesEnabled: boolean
+    storage: StorageProvider
+  },
 ) {
   const router = Router()
   const inquiries = inquiryController(pool)
@@ -41,7 +47,8 @@ export function createV1Router(
   const organizations = organizationController(pool)
   const clientAuth = clientAuthController(pool, env)
   const clientProjects = clientProjectController(pool)
-  const clientDocuments = clientDocumentController(pool)
+  const clientDocuments = clientDocumentController(pool, options.storage, env.STORAGE_MAX_BYTES)
+  const documentDownloadLimit = createRateLimiter({ windowMs: 60_000, max: 40 })
   const clientMessages = clientMessageController(pool)
   const csrf = requireTrustedMutation(env)
   const clientAuthRequired = requireClientAuth(pool, env)
@@ -125,6 +132,13 @@ export function createV1Router(
     clientAuthRequired,
     requireClientPermission('portal.documents.read'),
     asyncHandler(clientDocuments.get),
+  )
+  router.get(
+    '/client/documents/:id/download',
+    clientAuthRequired,
+    requireClientPermission('portal.documents.read'),
+    documentDownloadLimit,
+    asyncHandler(clientDocuments.download),
   )
   router.get(
     '/client/messages/conversations',

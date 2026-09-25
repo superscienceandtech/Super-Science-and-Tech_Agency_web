@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { PROJECT_STATUSES } from './types.ts'
+import { DOCUMENT_VISIBILITIES, PROJECT_STATUSES } from './types.ts'
 
 export const portalListQuerySchema = z
   .object({
@@ -37,6 +37,19 @@ export const createProjectInputSchema = z
     status: z.enum(PROJECT_STATUSES).optional().default('PLANNED'),
   })
   .strict()
+
+export const storeDocumentInputSchema = z
+  .object({
+    organizationId: z.uuid(),
+    projectId: z.uuid().optional(),
+    name: z.string().trim().min(1).max(200),
+    description: z.string().trim().max(10_000).optional(),
+    visibility: z.enum(DOCUMENT_VISIBILITIES).optional(),
+    filename: z.string().trim().min(1).max(240),
+  })
+  .strict()
+
+export const emptyQuerySchema = z.object({}).strict()
 
 export type PortalListQuery = z.infer<typeof portalListQuerySchema>
 export type DocumentListQuery = z.infer<typeof documentListQuerySchema>
