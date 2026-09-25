@@ -8,5 +8,9 @@ declare namespace Express {
       status: 'ACTIVE' | 'DISABLED'
     }
     staffSessionId?: string
+    staffGrants?: {
+      roles: Array<'ADMIN' | 'MANAGER' | 'SALES' | 'STAFF' | 'VIEWER'>
+      permissions: string[]
+    }
   }
 }

@@ -21,6 +21,10 @@ test('migrations create the expected tables and constraints', async () => {
     'schema_migrations',
     'staff_users',
     'staff_sessions',
+    'roles',
+    'permissions',
+    'role_permissions',
+    'staff_user_roles',
   ]) {
     assert.ok(names.includes(table), `missing table ${table}`)
   }
@@ -33,6 +37,22 @@ test('migrations create the expected tables and constraints', async () => {
   assert.ok(indexNames.includes('contacts_email_key'))
   assert.ok(indexNames.includes('staff_users_email_key'))
   assert.ok(indexNames.includes('staff_sessions_token_hash_key'))
+  assert.ok(indexNames.includes('roles_key_key'))
+  assert.ok(indexNames.includes('permissions_key_key'))
+})
+
+test('RBAC seed is deterministic and unique', async () => {
+  const roles = await ctx.pool.query<{ key: string }>('SELECT key FROM roles ORDER BY key')
+  assert.deepEqual(
+    roles.rows.map((row) => row.key),
+    ['ADMIN', 'MANAGER', 'SALES', 'STAFF', 'VIEWER'],
+  )
+  const permissions = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM permissions')
+  assert.equal(permissions.rows[0].count, '11')
+  await assert.rejects(
+    () => ctx.pool.query(`INSERT INTO roles (id, key, name, description) VALUES (gen_random_uuid(), 'ADMIN', 'X', 'Y')`),
+    /roles_key_key|unique/i,
+  )
 })
 
 test('foreign keys reject an activity for a missing lead', async () => {

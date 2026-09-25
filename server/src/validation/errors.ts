@@ -35,6 +35,10 @@ export function unauthorizedError() {
   return new HttpError(401, 'UNAUTHENTICATED', 'Authentication is required.')
 }
 
+export function forbiddenError() {
+  return new HttpError(403, 'FORBIDDEN', 'You do not have permission to perform this action.')
+}
+
 export function databaseError() {
   return new HttpError(503, 'DATABASE_UNAVAILABLE', 'The service is temporarily unavailable.')
 }

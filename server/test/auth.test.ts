@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createStaffUser } from '../src/auth/authService.ts'
+import { assignStaffRole } from '../src/auth/authorization.ts'
 import { serializeSessionCookie } from '../src/auth/cookie.ts'
 import { hashSessionToken } from '../src/auth/sessionToken.ts'
 import { expireSession, findSessionByTokenHash } from '../src/auth/sessionRepository.ts'
@@ -143,6 +144,12 @@ test('staff routes require authentication', async () => {
     body: { email: 'ada.staff@example.com', password: TEST_STAFF_PASSWORD },
   })
   const cookie = cookieFrom(login.headers)
+  const unauthorized = await json(ctx.app, { path: '/api/v1/leads', cookie })
+  assert.equal(unauthorized.status, 403)
+
+  const ada = await findStaffUserByEmail(ctx.pool, 'ada.staff@example.com')
+  assert.ok(ada)
+  await assignStaffRole(ctx.pool, { staffUserId: ada.id, roleKey: 'ADMIN' })
   const leads = await json(ctx.app, { path: '/api/v1/leads', cookie })
   assert.equal(leads.status, 200)
   assert.ok(Array.isArray(leads.body.data))

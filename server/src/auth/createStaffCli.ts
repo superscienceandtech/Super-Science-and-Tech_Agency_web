@@ -22,7 +22,7 @@ const pool = createPool(env.DATABASE_URL)
 try {
   await migrate(pool)
   const user = await createStaffUser(pool, env, input)
-  process.stdout.write(`Created staff user ${user.email} (${user.id})\n`)
+  process.stdout.write(`Created staff user ${user.email} (${user.id}) with no role. Assign one with staff:assign-role.\n`)
 } finally {
   await pool.end()
 }

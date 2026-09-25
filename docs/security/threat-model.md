@@ -35,7 +35,7 @@ P5A is production security hardening of the public site and Lead & CRM foundatio
 | **Attack vector** | Binding the API to a public interface; reverse-proxying `/api/v1` wholesale; stolen staff password or session cookie |
 | **Mitigation** | Default bind `127.0.0.1`. Production default `STAFF_ROUTES_ENABLED=false`. Production refuses staff routes unless the API host is loopback. Disabled staff routes return 404. Enabled staff routes require an active session. See [staff-api.md](staff-api.md) and [authentication.md](authentication.md). |
 | **Current status** | Partially mitigated |
-| **Remaining risk** | No RBAC. Any authenticated staff user can read and mutate every CRM record on enabled routes. Session cookies are still valuable if stolen. |
+| **Remaining risk** | Authorized staff can still read every CRM record (no per-record ownership). Session cookies are still valuable if stolen. See [authorization.md](authorization.md). |
 
 ## 4. PostgreSQL
 
@@ -90,7 +90,7 @@ P5A is production security hardening of the public site and Lead & CRM foundatio
 | **Attack vector** | Login brute force; XSS reading a non-HttpOnly token; cross-site POSTs; stolen `AUTH_SESSION_SECRET` |
 | **Mitigation** | Argon2id hashes; generic login errors; login rate limits; HttpOnly cookie; HMAC-stored session token; SameSite=Lax plus origin checks on mutations; production Secure cookies. See [authentication.md](authentication.md). |
 | **Current status** | Partially mitigated |
-| **Remaining risk** | No MFA, no password reset, no RBAC, no full audit log. CSRF still allows missing Origin for non-browser tools. In-memory rate limits do not share across processes. |
+| **Remaining risk** | No MFA, no password reset, no full audit log. CSRF still allows missing Origin for non-browser tools. In-memory rate limits do not share across processes. |
 
 ## 9. Future Client Portal
 

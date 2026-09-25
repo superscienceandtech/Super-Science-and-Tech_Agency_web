@@ -16,7 +16,7 @@ CRM domain (inquiry → lead → activity)
 PostgreSQL
 ```
 
-Staff CRM routes exist so the domain can be exercised. They require staff authentication when enabled. Do not expose this API to the public internet; there is still no RBAC. The process binds to `127.0.0.1` by default. Production disables staff routes unless they are explicitly enabled on a loopback bind. Details: [docs/security/staff-api.md](../security/staff-api.md) and [docs/security/authentication.md](../security/authentication.md).
+Staff CRM routes exist so the domain can be exercised. They require staff authentication and an explicit permission when enabled. Do not expose this API to the public internet. The process binds to `127.0.0.1` by default. Production disables staff routes unless they are explicitly enabled on a loopback bind. Details: [docs/security/staff-api.md](../security/staff-api.md), [docs/security/authentication.md](../security/authentication.md), and [docs/security/authorization.md](../security/authorization.md).
 
 ## Entities implemented now
 
@@ -27,8 +27,9 @@ Staff CRM routes exist so the domain can be exercised. They require staff authen
 | `Company` | Organization, created when an inquiry includes a company name. |
 | `Contact` | Person. Matched by email. |
 | `Activity` | NOTE, EMAIL, CALL, MEETING, STATUS_CHANGE on a lead. |
-| `StaffUser` | Internal operator. Email + Argon2id hash. Status `ACTIVE` or `DISABLED`. No roles yet. |
+| `StaffUser` | Internal operator. Email + Argon2id hash. Status `ACTIVE` or `DISABLED`. |
 | `StaffSession` | Server-side session. Stores HMAC of the cookie token, expiry, and revocation. |
+| `Role` / `Permission` | System RBAC. Assigned through `staff_user_roles`. |
 
 ## Identifiers and time
 
@@ -73,16 +74,17 @@ Base: `/api/v1`
 | POST | `/api/v1/auth/login` | Public. Sets HttpOnly session cookie. |
 | POST | `/api/v1/auth/logout` | Public. Revokes session if present. |
 | GET | `/api/v1/auth/me` | Session required |
-| GET | `/api/v1/leads` | Authenticated staff |
-| GET | `/api/v1/leads/:id` | Authenticated staff |
-| POST | `/api/v1/leads` | Authenticated staff |
-| PATCH | `/api/v1/leads/:id` | Authenticated staff |
-| GET | `/api/v1/companies` | Authenticated staff |
-| POST | `/api/v1/companies` | Authenticated staff |
-| GET | `/api/v1/contacts` | Authenticated staff |
-| POST | `/api/v1/contacts` | Authenticated staff |
-| GET | `/api/v1/leads/:id/activities` | Authenticated staff |
-| POST | `/api/v1/leads/:id/activities` | Authenticated staff |
+| POST | `/api/v1/staff/role-assignments` | `staff.users.manage` |
+| GET | `/api/v1/leads` | Authenticated + `crm.leads.read` |
+| GET | `/api/v1/leads/:id` | `crm.leads.read` |
+| POST | `/api/v1/leads` | `crm.leads.create` |
+| PATCH | `/api/v1/leads/:id` | `crm.leads.update` |
+| GET | `/api/v1/companies` | `crm.companies.read` |
+| POST | `/api/v1/companies` | `crm.companies.create` |
+| GET | `/api/v1/contacts` | `crm.contacts.read` |
+| POST | `/api/v1/contacts` | `crm.contacts.create` |
+| GET | `/api/v1/leads/:id/activities` | `crm.activities.read` |
+| POST | `/api/v1/leads/:id/activities` | `crm.activities.create` |
 
 Error contract:
 
@@ -111,6 +113,7 @@ cp .env.example .env.local
 npm install --prefix server
 npm run db:migrate
 npm run staff:create -- --email you@example.com --password 'a-long-passphrase' --name 'Your Name'
+npm run staff:assign-role -- --email you@example.com --role ADMIN
 npm run dev:api
 ```
 
@@ -156,7 +159,7 @@ P5A baseline: [docs/security/security-baseline.md](../security/security-baseline
 - In-memory rate limits (per process, per IP + route). Inquiry: 20 / 15 minutes. Global: 120 / minute.
 - Honeypot field `website` and optional `formStartedAt` timing.
 - CORS is origin-restricted. Unexpected origins are rejected.
-- Staff routes require authentication and must not be public. There is no RBAC yet.
+- Staff routes require authentication and a permission. They must not be public.
 - No file storage, no captcha, no third-party spam service, no password reset, no MFA.
 - Client-side file checks are UX only. Attachments are currently not transmitted or stored.
 - Vite headers are not production headers.

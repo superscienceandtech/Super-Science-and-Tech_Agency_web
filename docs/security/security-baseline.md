@@ -2,7 +2,7 @@
 
 This is the current security baseline for the public website and Lead & CRM foundation. It is not a certification and does not claim the system is fully secure.
 
-Staff authentication exists (cookie sessions, Argon2id passwords). Authorization / RBAC is not implemented. Staff routes must not be publicly exposed. Client Portal does not exist. File uploads are not implemented. Production infrastructure hardening is a later phase. See [authentication.md](authentication.md).
+Staff authentication exists (cookie sessions, Argon2id passwords). Staff RBAC exists for current CRM routes. Staff routes must not be publicly exposed. Client Portal does not exist. File uploads are not implemented. Production infrastructure hardening is a later phase. See [authentication.md](authentication.md) and [authorization.md](authorization.md).
 
 ## Current protections
 
@@ -24,7 +24,7 @@ Staff authentication exists (cookie sessions, Argon2id passwords). Authorization
 
 ## Current limitations
 
-- Staff authentication exists; RBAC and a full staff audit log do not.
+- Staff authentication and CRM RBAC exist; a full staff audit log and ownership scoping do not.
 - Rate limits are in-process memory only.
 - Vite `server`/`preview` headers are not production headers.
 - Site CSP cannot be `script-src 'self'` only until Organization JSON-LD is hashed or moved.
@@ -113,6 +113,6 @@ Attachments are currently not transmitted or stored.
 
 Staff login uses Argon2id password hashes and server-side sessions in an HttpOnly cookie. Details: [authentication.md](authentication.md).
 
-Still not implemented: RBAC, Client Portal authentication, password reset, MFA, OAuth.
+Still not implemented: Client Portal authentication, password reset, MFA, OAuth, ownership scoping.
 
 Authentication in production requires HTTPS, `AUTH_COOKIE_SECURE=true`, and a unique `AUTH_SESSION_SECRET` of at least 32 characters. Do not treat this phase as a complete identity/security program.

@@ -1,5 +1,7 @@
 import type { Express } from 'express'
 import { createStaffUser } from '../src/auth/authService.ts'
+import { assignStaffRole } from '../src/auth/authorization.ts'
+import type { RoleKey } from '../src/auth/roles.ts'
 import { findStaffUserByEmail } from '../src/auth/staffUserRepository.ts'
 import { loadConfig } from '../src/config/env.ts'
 import { createApp } from '../src/app.ts'
@@ -57,11 +59,12 @@ export async function authenticateTestStaff(
   const email = input.email ?? TEST_STAFF_EMAIL
   const password = input.password ?? TEST_STAFF_PASSWORD
   if (!(await findStaffUserByEmail(pool, email))) {
-    await createStaffUser(pool, env, {
+    const user = await createStaffUser(pool, env, {
       email,
       password,
       displayName: input.displayName ?? 'Test Staff',
     })
+    await assignStaffRole(pool, { staffUserId: user.id, roleKey: 'ADMIN' })
   }
   const response = await json(app, {
     method: 'POST',
@@ -71,6 +74,20 @@ export async function authenticateTestStaff(
   })
   if (response.status !== 200) throw new Error(`Test login failed with ${response.status}`)
   return cookieFrom(response.headers) ?? ''
+}
+
+export async function createStaffWithRole(
+  pool: Pool,
+  env: ReturnType<typeof loadConfig>,
+  input: { email: string; password: string; displayName: string; role: RoleKey },
+) {
+  const user = await createStaffUser(pool, env, {
+    email: input.email,
+    password: input.password,
+    displayName: input.displayName,
+  })
+  await assignStaffRole(pool, { staffUserId: user.id, roleKey: input.role })
+  return user
 }
 
 export function inquiryBody(overrides: Record<string, unknown> = {}) {

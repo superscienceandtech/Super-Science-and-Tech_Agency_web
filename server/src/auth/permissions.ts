@@ -1,0 +1,28 @@
+export const PERMISSIONS = [
+  'crm.leads.read',
+  'crm.leads.create',
+  'crm.leads.update',
+  'crm.companies.read',
+  'crm.companies.create',
+  'crm.contacts.read',
+  'crm.contacts.create',
+  'crm.activities.read',
+  'crm.activities.create',
+  'staff.users.read',
+  'staff.users.manage',
+] as const
+
+export type Permission = (typeof PERMISSIONS)[number]
+
+const permissionSet = new Set<string>(PERMISSIONS)
+
+export function isPermission(value: string): value is Permission {
+  return permissionSet.has(value)
+}
+
+export function assertPermission(value: string): Permission {
+  if (!isPermission(value)) {
+    throw new Error(`Unknown permission: ${value}`)
+  }
+  return value
+}

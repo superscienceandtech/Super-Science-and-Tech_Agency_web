@@ -1,8 +1,8 @@
 # Staff API limitation
 
-Staff CRM routes are for internal use. They now require staff authentication **and** remain disabled by default in production.
+Staff CRM routes are for internal use. They require staff authentication **and** an explicit permission. They remain disabled by default in production.
 
-This is not RBAC. Any authenticated active staff user can use every enabled staff route.
+See [authentication.md](authentication.md) and [authorization.md](authorization.md).
 
 ## Current status
 
@@ -14,7 +14,7 @@ These routes exist so the CRM domain can be exercised:
 - `GET/POST /api/v1/contacts`
 - `GET/POST /api/v1/leads/:id/activities`
 
-When `STAFF_ROUTES_ENABLED` is true, each of those routes requires `requireStaffAuth` (opaque HttpOnly session cookie). Unauthenticated calls return `401 UNAUTHENTICATED`.
+When `STAFF_ROUTES_ENABLED` is true, each of those routes requires `requireStaffAuth` and `requirePermission`. Unauthenticated calls return `401 UNAUTHENTICATED`. Authenticated calls without the permission return `403 FORBIDDEN`.
 
 When staff routes are disabled, those paths return the same `NOT_FOUND` contract as any unknown route.
 
@@ -41,16 +41,16 @@ Binding the process to `127.0.0.1` still reduces the network path. It is not a s
 2. `STAFF_ROUTES_ENABLED` defaults to `true` in development and test, and `false` in production.
 3. Production refuses to start if staff routes are enabled and `API_HOST` is not a loopback address.
 4. When staff routes are disabled, those paths return `NOT_FOUND`.
-5. When staff routes are enabled, they require an active, unexpired, unrevoked staff session and an `ACTIVE` staff user.
+5. When staff routes are enabled, they require an active session, an `ACTIVE` staff user, and the matching permission.
 6. A startup warning is logged when staff routes are enabled.
 
 ## Required future work (not in this phase)
 
-1. **Authorization / RBAC** — decide what an authenticated staff user may read or change.
+1. **Ownership / IDOR scoping** — authorized staff can still read every CRM record.
 2. **Audit logging** — record who changed which lead/contact/company, without storing secrets.
 3. **Password reset and MFA** — not implemented.
 
-Until RBAC exists, do not reverse-proxy `/api/v1/leads`, `/companies`, or `/contacts` to the public internet.
+Do not reverse-proxy `/api/v1/leads`, `/companies`, or `/contacts` to the public internet.
 
 ## Local use
 

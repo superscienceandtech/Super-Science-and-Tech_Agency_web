@@ -12,13 +12,14 @@ The content policy is evidence-first: no invented clients, testimonials, metrics
 - P3: production hardening — readable type, touch targets, self-hosted Manrope, route error boundary, SEO/social-card honesty, preview security headers.
 - P4: Lead & CRM foundation — Express API, PostgreSQL, project inquiry → lead.
 - P5A: production security hardening — API headers, CORS, staff-route isolation, threat model.
-- P5B (current): staff authentication foundation — StaffUser, Argon2id passwords, server-side sessions, HttpOnly cookie. RBAC, Client Portal, Agency OS, payments and AI Operations are not implemented.
+- P5B: staff authentication foundation — StaffUser, Argon2id passwords, server-side sessions, HttpOnly cookie.
+- P5C (current): staff RBAC — roles, permissions, server-side `requirePermission`. Client Portal, Agency OS, payments and AI Operations are not implemented.
 
 **The intake form claims receipt only after `POST /api/v1/project-inquiries` returns 2xx.** When `VITE_INTAKE_ENDPOINT` is empty, the form still uses the honest mailto fallback: **Brief prepared / not yet sent**.
 
 CRM setup, entities, and API notes: [docs/crm/README.md](docs/crm/README.md).
 
-Security baseline, authentication, threat model, and staff-API limitation: [docs/security/security-baseline.md](docs/security/security-baseline.md), [docs/security/authentication.md](docs/security/authentication.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/staff-api.md](docs/security/staff-api.md).
+Security baseline, authentication, authorization, threat model, and staff-API limitation: [docs/security/security-baseline.md](docs/security/security-baseline.md), [docs/security/authentication.md](docs/security/authentication.md), [docs/security/authorization.md](docs/security/authorization.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/staff-api.md](docs/security/staff-api.md).
 
 **Client Portal is not implemented yet.** The "Client login" control is a placeholder and only shows a notice.
 
@@ -73,6 +74,7 @@ npm install --prefix server
 npm run db:migrate
 # set AUTH_SESSION_SECRET in .env.local, then:
 npm run staff:create -- --email you@example.com --password 'a-long-passphrase' --name 'Your Name'
+npm run staff:assign-role -- --email you@example.com --role ADMIN
 npm run dev:api      # http://127.0.0.1:3001
 # in another terminal, with VITE_INTAKE_ENDPOINT set in .env.local:
 npm run dev
@@ -122,7 +124,7 @@ See `.env.example`, [docs/crm/README.md](docs/crm/README.md), and [docs/security
 
 ## Current limitations
 
-- Staff authentication is implemented; authorization / RBAC is not
+- Staff authentication and CRM RBAC are implemented; Client Portal authorization is not
 - CRM staff routes require a session when enabled; they default off in production and must stay off the public internet. See [docs/security/staff-api.md](docs/security/staff-api.md) and [docs/security/authentication.md](docs/security/authentication.md)
 - Password reset and MFA are not implemented
 - No file storage: selected attachments are not transmitted

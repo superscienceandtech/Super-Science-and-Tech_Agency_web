@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './password.ts'
+import { ROLE_KEYS } from './roles.ts'
 
 export const loginSchema = z
   .object({
@@ -16,5 +17,13 @@ export const createStaffUserSchema = z
   })
   .strict()
 
+export const assignRoleSchema = z
+  .object({
+    staffUserId: z.uuid(),
+    roleKey: z.enum(ROLE_KEYS),
+  })
+  .strict()
+
 export type LoginInput = z.infer<typeof loginSchema>
 export type CreateStaffUserInput = z.infer<typeof createStaffUserSchema>
+export type AssignRoleInput = z.infer<typeof assignRoleSchema>

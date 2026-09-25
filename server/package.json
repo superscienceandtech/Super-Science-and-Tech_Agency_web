@@ -11,6 +11,7 @@
     "migrate": "tsx src/db/cli.ts migrate",
     "db:reset": "tsx src/db/cli.ts reset",
     "staff:create": "tsx src/auth/createStaffCli.ts",
+    "staff:assign-role": "tsx src/auth/assignRoleCli.ts",
     "test": "tsx --test --test-concurrency=1 test/**/*.test.ts"
   },
   "dependencies": {

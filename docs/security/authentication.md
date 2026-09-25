@@ -1,6 +1,6 @@
 # Staff authentication (P5B)
 
-This is the staff authentication foundation for the Super Science and Tech CRM API. It is authentication only. It is not RBAC, not Client Portal login, and not a complete identity platform.
+This is the staff authentication foundation for the Super Science and Tech CRM API. Authorization / RBAC is a separate layer: [authorization.md](authorization.md). This is not Client Portal login and not a complete identity platform.
 
 Password reset is not implemented yet.
 
@@ -19,6 +19,8 @@ HttpOnly cookie
     ↓  HMAC lookup
 StaffSession
     ↓  requireStaffAuth
+requirePermission
+    ↓
 Protected CRM API
 ```
 
