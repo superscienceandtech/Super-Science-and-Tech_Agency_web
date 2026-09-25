@@ -33,6 +33,11 @@ test('migrations create the expected tables and constraints', async () => {
     'client_permissions',
     'client_role_permissions',
     'client_user_organizations',
+    'projects',
+    'project_milestones',
+    'client_documents',
+    'client_conversations',
+    'client_messages',
   ]) {
     assert.ok(names.includes(table), `missing table ${table}`)
   }
@@ -56,6 +61,10 @@ test('migrations create the expected tables and constraints', async () => {
   assert.ok(indexNames.includes('client_sessions_token_hash_key'))
   assert.ok(indexNames.includes('client_roles_key_key'))
   assert.ok(indexNames.includes('client_permissions_key_key'))
+  assert.ok(indexNames.includes('projects_organization_slug_key'))
+  assert.ok(indexNames.includes('projects_organization_id_updated_at_idx'))
+  assert.ok(indexNames.includes('client_documents_visibility_idx'))
+  assert.ok(indexNames.includes('client_messages_conversation_id_created_at_idx'))
 })
 
 test('RBAC seed is deterministic and unique', async () => {
@@ -74,7 +83,7 @@ test('RBAC seed is deterministic and unique', async () => {
   const clientPermissions = await ctx.pool.query<{ count: string }>(
     'SELECT count(*)::text AS count FROM client_permissions',
   )
-  assert.equal(clientPermissions.rows[0].count, '2')
+  assert.equal(clientPermissions.rows[0].count, '6')
   await assert.rejects(
     () => ctx.pool.query(`INSERT INTO roles (id, key, name, description) VALUES (gen_random_uuid(), 'ADMIN', 'X', 'Y')`),
     /roles_key_key|unique/i,
@@ -159,7 +168,7 @@ test('organization slug and membership uniqueness are enforced', async () => {
   )
 })
 
-test('004 and 005 preserve existing CRM rows without inventing clients', async () => {
+test('004-006 preserve existing CRM rows without inventing portal data', async () => {
   const { readFileSync } = await import('node:fs')
   const { resolve } = await import('node:path')
   const dir = resolve(import.meta.dirname, '../../database/migrations')
@@ -187,10 +196,13 @@ test('004 and 005 preserve existing CRM rows without inventing clients', async (
   const staffBefore = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM staff_users')
   await ctx.pool.query(readFileSync(resolve(dir, '004_crm_ownership.sql'), 'utf8'))
   await ctx.pool.query(readFileSync(resolve(dir, '005_client_identity.sql'), 'utf8'))
+  await ctx.pool.query(readFileSync(resolve(dir, '006_client_portal_resources.sql'), 'utf8'))
   const staffAfter = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM staff_users')
   assert.equal(staffAfter.rows[0].count, staffBefore.rows[0].count)
   const clients = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM client_users')
   assert.equal(clients.rows[0].count, '0')
+  const projects = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM projects')
+  assert.equal(projects.rows[0].count, '0')
   const rows = await ctx.pool.query<{ organization_id: string | null }>(
     `SELECT organization_id FROM companies WHERE id = $1
      UNION ALL SELECT organization_id FROM contacts WHERE id = $2

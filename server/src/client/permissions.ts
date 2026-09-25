@@ -1,4 +1,11 @@
-export const CLIENT_PERMISSIONS = ['portal.profile.read', 'portal.organizations.read'] as const
+export const CLIENT_PERMISSIONS = [
+  'portal.profile.read',
+  'portal.organizations.read',
+  'portal.projects.read',
+  'portal.documents.read',
+  'portal.messages.read',
+  'portal.messages.create',
+] as const
 export type ClientPermission = (typeof CLIENT_PERMISSIONS)[number]
 
 export function isClientPermission(value: string): value is ClientPermission {

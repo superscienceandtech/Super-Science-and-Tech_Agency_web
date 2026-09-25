@@ -82,6 +82,15 @@ Base: `/api/v1`
 | POST | `/api/v1/client/auth/organization` | Select active client organization |
 | GET | `/api/v1/client/profile` | `portal.profile.read` |
 | GET | `/api/v1/client/organizations` | `portal.organizations.read` |
+| GET | `/api/v1/client/projects` | `portal.projects.read` |
+| GET | `/api/v1/client/projects/:id` | `portal.projects.read` |
+| GET | `/api/v1/client/projects/:id/milestones` | `portal.projects.read` |
+| GET | `/api/v1/client/documents` | `portal.documents.read` |
+| GET | `/api/v1/client/documents/:id` | `portal.documents.read` |
+| GET | `/api/v1/client/messages/conversations` | `portal.messages.read` |
+| POST | `/api/v1/client/messages/conversations` | `portal.messages.create` |
+| GET | `/api/v1/client/messages/conversations/:id` | `portal.messages.read` |
+| POST | `/api/v1/client/messages/conversations/:id/messages` | `portal.messages.create` |
 | GET | `/api/v1/staff/users` | `staff.users.read` |
 | GET | `/api/v1/staff/users/:id` | `staff.users.read` |
 | PATCH | `/api/v1/staff/users/:id/status` | `staff.users.manage` |
@@ -132,6 +141,7 @@ npm run staff:create -- --email you@example.com --password 'a-long-passphrase' -
 npm run staff:assign-role -- --email you@example.com --role ADMIN
 npm run staff:remove-role -- --email you@example.com --role SALES
 npm run client:create -- --email client@example.com --password 'a-long-passphrase' --name 'Client Name' --organization-slug org-a --role CLIENT_VIEWER
+npm run portal:create-project -- --organization-slug org-a --name 'First project'
 npm run dev:api
 ```
 

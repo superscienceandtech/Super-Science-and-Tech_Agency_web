@@ -70,6 +70,15 @@ Cookie name: `sst_client_session` (`AUTH_CLIENT_COOKIE_NAME`). It must differ fr
 | POST | `/api/v1/client/auth/organization` | Client session. Membership + ACTIVE org required. |
 | GET | `/api/v1/client/profile` | `portal.profile.read` in the active organization |
 | GET | `/api/v1/client/organizations` | `portal.organizations.read` in the active organization |
+| GET | `/api/v1/client/projects` | `portal.projects.read` |
+| GET | `/api/v1/client/projects/:id` | `portal.projects.read` |
+| GET | `/api/v1/client/projects/:id/milestones` | `portal.projects.read` |
+| GET | `/api/v1/client/documents` | `portal.documents.read` |
+| GET | `/api/v1/client/documents/:id` | `portal.documents.read` |
+| GET | `/api/v1/client/messages/conversations` | `portal.messages.read` |
+| GET | `/api/v1/client/messages/conversations/:id` | `portal.messages.read` |
+| POST | `/api/v1/client/messages/conversations` | `portal.messages.create` |
+| POST | `/api/v1/client/messages/conversations/:id/messages` | `portal.messages.create` |
 
 Invalid credentials use the same generic message as staff: `Invalid email or password.` Login rate limit is per IP and per email, same window as staff login.
 
@@ -94,13 +103,13 @@ A client can select an organization only when:
 
 ## Roles and permissions
 
-| Role | `portal.profile.read` | `portal.organizations.read` |
-| --- | --- | --- |
-| `CLIENT_VIEWER` | ✓ | |
-| `CLIENT_MEMBER` | ✓ | ✓ |
-| `CLIENT_ADMIN` | ✓ | ✓ |
+| Role | profile.read | organizations.read | projects.read | documents.read | messages.read | messages.create |
+| --- | --- | --- | --- | --- | --- | --- |
+| `CLIENT_VIEWER` | ✓ | | ✓ | ✓ | ✓ | |
+| `CLIENT_MEMBER` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `CLIENT_ADMIN` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-These are the only client permissions seeded in P6. They exist because `/client/profile` and `/client/organizations` exist. Reserved for later portal work, not seeded: `portal.projects.read`, `portal.documents.read`, `portal.documents.upload`, `portal.messages.read`, `portal.messages.create`.
+P7 seeds the project, document, and message permissions. Upload/delete permissions are still reserved. Resource rules: [client-portal-resources.md](../architecture/client-portal-resources.md).
 
 Staff roles cannot appear in client grants. Client roles cannot appear in staff grants.
 
@@ -126,8 +135,8 @@ Structured events only: `CLIENT_LOGIN_SUCCESS`, `CLIENT_LOGIN_FAILURE`, `CLIENT_
 
 ## Future Client Portal
 
-Add namespaced permissions and portal resources that authorize through `requireClientAuth` + membership + `requireClientPermission`. Do not reuse staff cookies. Do not treat `/client/auth/me` as a grant.
+Portal UI, file binaries, contracts, and invoices remain later work. Do not reuse staff cookies. Do not treat `/client/auth/me` as a grant.
 
 ## Not in this phase
 
-Client Portal UI, projects, files, contracts, invoices, support, MFA, password reset, public registration, and durable audit.
+Client Portal UI, binary file storage, contracts, invoices, support, MFA, password reset, public registration, and durable audit.

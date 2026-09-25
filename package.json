@@ -19,6 +19,7 @@
     "staff:assign-role": "npm run staff:assign-role --prefix server",
     "staff:remove-role": "npm run staff:remove-role --prefix server",
     "client:create": "npm run client:create --prefix server",
+    "portal:create-project": "npm run portal:create-project --prefix server",
     "test:web": "node --experimental-strip-types --test src/lib/intake.test.ts",
     "test:api": "npm test --prefix server"
   },

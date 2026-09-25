@@ -9,6 +9,9 @@ import { healthController } from '../controllers/healthController.ts'
 import { inquiryController } from '../controllers/inquiryController.ts'
 import { leadController } from '../controllers/leadController.ts'
 import { clientAuthController } from '../controllers/clientAuthController.ts'
+import { clientDocumentController } from '../controllers/clientDocumentController.ts'
+import { clientMessageController } from '../controllers/clientMessageController.ts'
+import { clientProjectController } from '../controllers/clientProjectController.ts'
 import { organizationController } from '../controllers/organizationController.ts'
 import { staffController } from '../controllers/staffController.ts'
 import { requireTrustedMutation } from '../auth/csrf.ts'
@@ -37,6 +40,9 @@ export function createV1Router(
   const staff = staffController(pool)
   const organizations = organizationController(pool)
   const clientAuth = clientAuthController(pool, env)
+  const clientProjects = clientProjectController(pool)
+  const clientDocuments = clientDocumentController(pool)
+  const clientMessages = clientMessageController(pool)
   const csrf = requireTrustedMutation(env)
   const clientAuthRequired = requireClientAuth(pool, env)
 
@@ -89,6 +95,62 @@ export function createV1Router(
     clientAuthRequired,
     requireClientPermission('portal.organizations.read'),
     asyncHandler(clientAuth.listOrganizations),
+  )
+  router.get(
+    '/client/projects',
+    clientAuthRequired,
+    requireClientPermission('portal.projects.read'),
+    asyncHandler(clientProjects.list),
+  )
+  router.get(
+    '/client/projects/:id',
+    clientAuthRequired,
+    requireClientPermission('portal.projects.read'),
+    asyncHandler(clientProjects.get),
+  )
+  router.get(
+    '/client/projects/:id/milestones',
+    clientAuthRequired,
+    requireClientPermission('portal.projects.read'),
+    asyncHandler(clientProjects.listMilestones),
+  )
+  router.get(
+    '/client/documents',
+    clientAuthRequired,
+    requireClientPermission('portal.documents.read'),
+    asyncHandler(clientDocuments.list),
+  )
+  router.get(
+    '/client/documents/:id',
+    clientAuthRequired,
+    requireClientPermission('portal.documents.read'),
+    asyncHandler(clientDocuments.get),
+  )
+  router.get(
+    '/client/messages/conversations',
+    clientAuthRequired,
+    requireClientPermission('portal.messages.read'),
+    asyncHandler(clientMessages.listConversations),
+  )
+  router.get(
+    '/client/messages/conversations/:id',
+    clientAuthRequired,
+    requireClientPermission('portal.messages.read'),
+    asyncHandler(clientMessages.getConversation),
+  )
+  router.post(
+    '/client/messages/conversations',
+    clientAuthRequired,
+    requireClientPermission('portal.messages.create'),
+    csrf,
+    asyncHandler(clientMessages.createConversation),
+  )
+  router.post(
+    '/client/messages/conversations/:id/messages',
+    clientAuthRequired,
+    requireClientPermission('portal.messages.create'),
+    csrf,
+    asyncHandler(clientMessages.createMessage),
   )
 
   const staffAuth = requireStaffAuth(pool, env)
