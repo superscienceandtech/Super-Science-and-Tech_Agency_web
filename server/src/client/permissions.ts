@@ -3,6 +3,7 @@ export const CLIENT_PERMISSIONS = [
   'portal.organizations.read',
   'portal.projects.read',
   'portal.documents.read',
+  'portal.documents.upload',
   'portal.messages.read',
   'portal.messages.create',
 ] as const

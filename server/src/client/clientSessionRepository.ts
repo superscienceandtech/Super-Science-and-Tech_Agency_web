@@ -41,6 +41,13 @@ export async function touchClientSession(db: Db, id: string, at: Date): Promise<
   ])
 }
 
+export async function revokeAllClientSessions(db: Db, clientUserId: string, at: Date): Promise<void> {
+  await db.query(
+    'UPDATE client_sessions SET revoked_at = $2 WHERE client_user_id = $1 AND revoked_at IS NULL',
+    [clientUserId, at.toISOString()],
+  )
+}
+
 export async function revokeClientSession(db: Db, id: string, at: Date): Promise<void> {
   await db.query('UPDATE client_sessions SET revoked_at = $2 WHERE id = $1 AND revoked_at IS NULL', [
     id,

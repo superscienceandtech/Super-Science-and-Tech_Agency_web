@@ -63,6 +63,20 @@ export async function portalRequest<T>(path: string, options: PortalRequestOptio
   return (await readJson(response)) as T
 }
 
+export async function portalForm<T>(path: string, body: FormData, fetchFn: PortalFetch = fetch): Promise<T> {
+  const response = await fetchFn(apiUrl(path), {
+    method: 'POST',
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+    body,
+  })
+  if (!response.ok) {
+    const payload = (await readJson(response)) as ApiErrorBody
+    throw errorFromResponse(response.status, payload)
+  }
+  return (await readJson(response)) as T
+}
+
 export async function portalBlob(path: string, fetchFn: PortalFetch = fetch): Promise<Blob> {
   const response = await fetchFn(apiUrl(path), {
     method: 'GET',

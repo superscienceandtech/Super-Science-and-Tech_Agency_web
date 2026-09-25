@@ -16,6 +16,10 @@ export function canReadDocuments(session: ClientSessionView | null): boolean {
   return hasPermission(session, 'portal.documents.read')
 }
 
+export function canUploadDocuments(session: ClientSessionView | null): boolean {
+  return hasPermission(session, 'portal.documents.upload')
+}
+
 export function canReadMessages(session: ClientSessionView | null): boolean {
   return hasPermission(session, 'portal.messages.read')
 }

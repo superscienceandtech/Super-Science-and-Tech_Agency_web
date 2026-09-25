@@ -84,7 +84,7 @@ test('RBAC seed is deterministic and unique', async () => {
   const clientPermissions = await ctx.pool.query<{ count: string }>(
     'SELECT count(*)::text AS count FROM client_permissions',
   )
-  assert.equal(clientPermissions.rows[0].count, '6')
+  assert.equal(clientPermissions.rows[0].count, '7')
   await assert.rejects(
     () => ctx.pool.query(`INSERT INTO roles (id, key, name, description) VALUES (gen_random_uuid(), 'ADMIN', 'X', 'Y')`),
     /roles_key_key|unique/i,

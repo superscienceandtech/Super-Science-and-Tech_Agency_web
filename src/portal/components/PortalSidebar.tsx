@@ -7,6 +7,7 @@ const links = [
   { to: '/portal/projects', label: 'Projects' },
   { to: '/portal/documents', label: 'Documents' },
   { to: '/portal/messages', label: 'Messages' },
+  { to: '/portal/security', label: 'Security' },
 ] as const
 
 type PortalSidebarProps = {

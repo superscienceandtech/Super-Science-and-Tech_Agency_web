@@ -43,6 +43,14 @@ export async function setClientLastLoginAt(db: Db, id: string, at: Date): Promis
   await db.query('UPDATE client_users SET last_login_at = $2 WHERE id = $1', [id, at.toISOString()])
 }
 
+export async function setClientPasswordHash(db: Db, id: string, passwordHash: string, at: Date): Promise<void> {
+  await db.query('UPDATE client_users SET password_hash = $2, password_changed_at = $3 WHERE id = $1', [
+    id,
+    passwordHash,
+    at.toISOString(),
+  ])
+}
+
 export async function setClientUserStatus(db: Db, id: string, status: ClientStatus): Promise<ClientUser | undefined> {
   const result = await db.query('UPDATE client_users SET status = $2 WHERE id = $1 RETURNING *', [id, status])
   return result.rows[0] ? mapClientUser(result.rows[0]) : undefined

@@ -32,9 +32,16 @@ const EnvSchema = z.object({
   AUTH_SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(43_200),
   AUTH_COOKIE_NAME: z.string().min(1).default('sst_staff_session'),
   AUTH_CLIENT_COOKIE_NAME: z.string().min(1).default('sst_client_session'),
+  AUTH_CLIENT_MFA_COOKIE_NAME: z.string().min(1).default('sst_client_mfa'),
+  MFA_ENCRYPTION_KEY: z.string().optional(),
   AUTH_COOKIE_SECURE: booleanFlag,
   AUTH_COOKIE_SAMESITE: z.enum(['Lax', 'Strict', 'None']).default('Lax'),
-  STORAGE_PROVIDER: z.enum(['memory', 'local']).optional(),
+  STORAGE_PROVIDER: z.enum(['memory', 'local', 's3']).optional(),
+  STORAGE_BUCKET: z.string().min(1).optional(),
+  STORAGE_REGION: z.string().min(1).optional(),
+  STORAGE_ENDPOINT: z.string().min(1).optional(),
+  STORAGE_ACCESS_KEY: z.string().min(1).optional(),
+  STORAGE_SECRET_KEY: z.string().min(1).optional(),
   STORAGE_LOCAL_DIR: z.string().min(1).optional(),
   STORAGE_MAX_BYTES: z.coerce.number().int().positive().max(50 * 1024 * 1024).optional(),
   STORAGE_ALLOW_LOCAL: booleanFlag,
@@ -51,6 +58,7 @@ export type AppEnv = Omit<
   | 'STORAGE_LOCAL_DIR'
   | 'STORAGE_MAX_BYTES'
   | 'STORAGE_ALLOW_LOCAL'
+  | 'MFA_ENCRYPTION_KEY'
 > & {
   corsOrigins: string[]
   STAFF_ROUTES_ENABLED: boolean
@@ -58,10 +66,17 @@ export type AppEnv = Omit<
   TRUST_PROXY: boolean
   AUTH_COOKIE_SECURE: boolean
   AUTH_SESSION_SECRET: string
-  STORAGE_PROVIDER: 'memory' | 'local'
+  MFA_ENCRYPTION_KEY: string
+  STORAGE_PROVIDER: 'memory' | 'local' | 's3'
+  STORAGE_BUCKET: string
+  STORAGE_REGION: string
+  STORAGE_ENDPOINT: string
+  STORAGE_ACCESS_KEY: string
+  STORAGE_SECRET_KEY: string
   STORAGE_LOCAL_DIR: string
   STORAGE_MAX_BYTES: number
   STORAGE_ALLOW_LOCAL: boolean
+  AUTH_CLIENT_MFA_COOKIE_NAME: string
 }
 
 export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSchema>, string>> = {}): AppEnv {
@@ -78,9 +93,16 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
     AUTH_SESSION_TTL_SECONDS: overrides.AUTH_SESSION_TTL_SECONDS ?? process.env.AUTH_SESSION_TTL_SECONDS,
     AUTH_COOKIE_NAME: overrides.AUTH_COOKIE_NAME ?? process.env.AUTH_COOKIE_NAME,
     AUTH_CLIENT_COOKIE_NAME: overrides.AUTH_CLIENT_COOKIE_NAME ?? process.env.AUTH_CLIENT_COOKIE_NAME,
+    AUTH_CLIENT_MFA_COOKIE_NAME: overrides.AUTH_CLIENT_MFA_COOKIE_NAME ?? process.env.AUTH_CLIENT_MFA_COOKIE_NAME,
+    MFA_ENCRYPTION_KEY: overrides.MFA_ENCRYPTION_KEY ?? process.env.MFA_ENCRYPTION_KEY,
     AUTH_COOKIE_SECURE: overrides.AUTH_COOKIE_SECURE ?? process.env.AUTH_COOKIE_SECURE,
     AUTH_COOKIE_SAMESITE: overrides.AUTH_COOKIE_SAMESITE ?? process.env.AUTH_COOKIE_SAMESITE,
     STORAGE_PROVIDER: overrides.STORAGE_PROVIDER ?? process.env.STORAGE_PROVIDER,
+    STORAGE_BUCKET: overrides.STORAGE_BUCKET ?? process.env.STORAGE_BUCKET,
+    STORAGE_REGION: overrides.STORAGE_REGION ?? process.env.STORAGE_REGION,
+    STORAGE_ENDPOINT: overrides.STORAGE_ENDPOINT ?? process.env.STORAGE_ENDPOINT,
+    STORAGE_ACCESS_KEY: overrides.STORAGE_ACCESS_KEY ?? process.env.STORAGE_ACCESS_KEY,
+    STORAGE_SECRET_KEY: overrides.STORAGE_SECRET_KEY ?? process.env.STORAGE_SECRET_KEY,
     STORAGE_LOCAL_DIR: overrides.STORAGE_LOCAL_DIR ?? process.env.STORAGE_LOCAL_DIR,
     STORAGE_MAX_BYTES: overrides.STORAGE_MAX_BYTES ?? process.env.STORAGE_MAX_BYTES,
     STORAGE_ALLOW_LOCAL: overrides.STORAGE_ALLOW_LOCAL ?? process.env.STORAGE_ALLOW_LOCAL,
@@ -130,9 +152,16 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
   if (parsed.data.AUTH_CLIENT_COOKIE_NAME === parsed.data.AUTH_COOKIE_NAME) {
     throw new Error('Invalid environment configuration. AUTH_CLIENT_COOKIE_NAME must differ from AUTH_COOKIE_NAME.')
   }
+  if (
+    parsed.data.AUTH_CLIENT_MFA_COOKIE_NAME === parsed.data.AUTH_COOKIE_NAME ||
+    parsed.data.AUTH_CLIENT_MFA_COOKIE_NAME === parsed.data.AUTH_CLIENT_COOKIE_NAME
+  ) {
+    throw new Error('Invalid environment configuration. AUTH_CLIENT_MFA_COOKIE_NAME must be a distinct cookie.')
+  }
 
   const storageProvider =
-    parsed.data.STORAGE_PROVIDER ?? (parsed.data.NODE_ENV === 'test' ? 'memory' : 'local')
+    parsed.data.STORAGE_PROVIDER ??
+    (parsed.data.NODE_ENV === 'test' ? 'memory' : parsed.data.NODE_ENV === 'production' ? 's3' : 'local')
   const storageAllowLocal = parsed.data.STORAGE_ALLOW_LOCAL ?? false
 
   return {
@@ -143,7 +172,13 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
     TRUST_PROXY: trustProxy,
     AUTH_COOKIE_SECURE: cookieSecure,
     AUTH_SESSION_SECRET: sessionSecret,
+    MFA_ENCRYPTION_KEY: parsed.data.MFA_ENCRYPTION_KEY ?? '',
     STORAGE_PROVIDER: storageProvider,
+    STORAGE_BUCKET: parsed.data.STORAGE_BUCKET ?? '',
+    STORAGE_REGION: parsed.data.STORAGE_REGION ?? '',
+    STORAGE_ENDPOINT: parsed.data.STORAGE_ENDPOINT ?? '',
+    STORAGE_ACCESS_KEY: parsed.data.STORAGE_ACCESS_KEY ?? '',
+    STORAGE_SECRET_KEY: parsed.data.STORAGE_SECRET_KEY ?? '',
     STORAGE_LOCAL_DIR: parsed.data.STORAGE_LOCAL_DIR ?? defaultStorageLocalDir(),
     STORAGE_MAX_BYTES: parsed.data.STORAGE_MAX_BYTES ?? DEFAULT_STORAGE_MAX_BYTES,
     STORAGE_ALLOW_LOCAL: storageAllowLocal,

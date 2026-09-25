@@ -28,6 +28,8 @@ import {
 } from './clientUserRepository.ts'
 import { normalizeClientEmail, toClientPublic, type ClientPublic, type ClientSession, type ClientUser } from './domain.ts'
 import type { ClientRoleKey } from './roles.ts'
+import { recordAudit } from '../audit/audit.ts'
+import { clientMfaEnabled, createClientMfaChallenge } from './mfaService.ts'
 import { hashClientSessionToken } from './sessionToken.ts'
 
 export function invalidClientCredentialsError() {
@@ -69,7 +71,10 @@ export async function loginClient(
   env: AppEnv,
   input: { email: string; password: string },
   requestId?: string,
-): Promise<{ user: ClientPublic; token: string; session: ClientSession }> {
+): Promise<
+  | { mfaRequired: true; challengeToken: string }
+  | { mfaRequired?: false; user: ClientPublic; token: string; session: ClientSession }
+> {
   const email = normalizeClientEmail(input.email)
   const user = await findClientUserByEmail(pool, email)
   const hash = user?.passwordHash ?? (await dummyPasswordHash(env.NODE_ENV))
@@ -77,7 +82,18 @@ export async function loginClient(
 
   if (!user || !passwordOk || user.status !== 'ACTIVE') {
     log('info', 'CLIENT_LOGIN_FAILURE', { requestId })
+    await recordAudit(pool, {
+      actorType: 'SYSTEM',
+      action: 'CLIENT_LOGIN_FAILURE',
+      outcome: 'FAILURE',
+      requestId,
+    })
     throw invalidClientCredentialsError()
+  }
+
+  if (await clientMfaEnabled(pool, user.id)) {
+    const challengeToken = await createClientMfaChallenge(pool, env, user.id)
+    return { mfaRequired: true, challengeToken }
   }
 
   const organizationIds = await loadActiveClientOrganizationIds(pool, user.id)
@@ -93,6 +109,45 @@ export async function loginClient(
   })
   await setClientLastLoginAt(pool, user.id, new Date())
   log('info', 'CLIENT_LOGIN_SUCCESS', { requestId, clientUserId: user.id })
+  await recordAudit(pool, {
+    actorType: 'CLIENT',
+    actorId: user.id,
+    organizationId: activeOrganizationId,
+    action: 'CLIENT_LOGIN_SUCCESS',
+    outcome: 'SUCCESS',
+    requestId,
+    resourceType: 'client_user',
+    resourceId: user.id,
+  })
+  return { user: toClientPublic(user), token, session }
+}
+
+export async function completeClientMfaLogin(pool: Pool, env: AppEnv, clientUserId: string, requestId?: string) {
+  const user = await findClientUserById(pool, clientUserId)
+  if (!user || user.status !== 'ACTIVE') throw unauthorizedError()
+  const organizationIds = await loadActiveClientOrganizationIds(pool, user.id)
+  const activeOrganizationId = organizationIds.length === 1 ? organizationIds[0] : null
+  const token = createSessionToken()
+  const tokenHash = hashClientSessionToken(token, env.AUTH_SESSION_SECRET)
+  const expiresAt = new Date(Date.now() + env.AUTH_SESSION_TTL_SECONDS * 1000)
+  const session = await insertClientSession(pool, {
+    clientUserId: user.id,
+    tokenHash,
+    expiresAt,
+    activeOrganizationId,
+  })
+  await setClientLastLoginAt(pool, user.id, new Date())
+  await recordAudit(pool, {
+    actorType: 'CLIENT',
+    actorId: user.id,
+    organizationId: activeOrganizationId,
+    action: 'CLIENT_LOGIN_SUCCESS',
+    outcome: 'SUCCESS',
+    requestId,
+    resourceType: 'client_user',
+    resourceId: user.id,
+    metadata: { mfa: true },
+  })
   return { user: toClientPublic(user), token, session }
 }
 
@@ -102,6 +157,15 @@ export async function logoutClient(pool: Pool, env: AppEnv, token: string | unde
     if (session && !session.revokedAt) {
       await revokeClientSession(pool, session.id, new Date())
       log('info', 'CLIENT_LOGOUT', { requestId, clientUserId: session.clientUserId })
+      await recordAudit(pool, {
+        actorType: 'CLIENT',
+        actorId: session.clientUserId,
+        action: 'CLIENT_LOGOUT',
+        outcome: 'SUCCESS',
+        requestId,
+        resourceType: 'client_session',
+        resourceId: session.id,
+      })
     }
   }
 }
@@ -170,6 +234,16 @@ export async function selectClientOrganization(
     requestId,
     clientUserId,
     organizationId,
+  })
+  await recordAudit(pool, {
+    actorType: 'CLIENT',
+    actorId: clientUserId,
+    organizationId,
+    action: 'CLIENT_ORGANIZATION_SWITCH',
+    outcome: 'SUCCESS',
+    requestId,
+    resourceType: 'organization',
+    resourceId: organizationId,
   })
   return session
 }

@@ -9,7 +9,8 @@ export type ClientAuthContextValue = {
   error: string | null
   scopeKey: string
   refresh: () => Promise<void>
-  login: (input: { email: string; password: string }) => Promise<void>
+  login: (input: { email: string; password: string }) => Promise<'mfa' | 'ok'>
+  verifyMfa: (code: string) => Promise<void>
   logout: () => Promise<void>
   switchOrganization: (organizationId: string) => Promise<void>
   handleUnauthorized: () => void

@@ -142,6 +142,7 @@ npm run staff:create -- --email you@example.com --password 'a-long-passphrase' -
 npm run staff:assign-role -- --email you@example.com --role ADMIN
 npm run staff:remove-role -- --email you@example.com --role SALES
 npm run client:create -- --email client@example.com --password 'a-long-passphrase' --name 'Client Name' --organization-slug org-a --role CLIENT_VIEWER
+npm run client:create-multi-org-fixture
 npm run portal:create-project -- --organization-slug org-a --name 'First project'
 npm run portal:store-document -- --organization-slug org-a --file ./brief.pdf --name 'Q2 brief' --visibility CLIENT
 npm run dev:api

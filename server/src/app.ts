@@ -10,6 +10,7 @@ import { corsOriginOption, originGuard } from './middleware/originGuard.ts'
 import { createRateLimiter } from './middleware/rateLimit.ts'
 import { requestId } from './middleware/requestId.ts'
 import { securityHeaders } from './middleware/securityHeaders.ts'
+import { createPasswordResetDelivery, type PasswordResetDelivery } from './client/passwordResetDelivery.ts'
 import { createV1Router } from './routes/v1.ts'
 import { createStorageProvider } from './storage/factory.ts'
 import type { StorageProvider } from './storage/types.ts'
@@ -21,9 +22,17 @@ export type CreateAppOptions = {
   storage?: StorageProvider
   inquiryRateMax?: number
   loginRateMax?: number
+  passwordResetDelivery?: PasswordResetDelivery
 }
 
-export function createApp({ env, pool, storage, inquiryRateMax = 20, loginRateMax = 10 }: CreateAppOptions) {
+export function createApp({
+  env,
+  pool,
+  storage,
+  inquiryRateMax = 20,
+  loginRateMax = 10,
+  passwordResetDelivery,
+}: CreateAppOptions) {
   const resolvedStorage = storage ?? createStorageProvider(env)
   const app = express()
   app.disable('x-powered-by')
@@ -52,6 +61,7 @@ export function createApp({ env, pool, storage, inquiryRateMax = 20, loginRateMa
       loginRateMax,
       staffRoutesEnabled: env.STAFF_ROUTES_ENABLED,
       storage: resolvedStorage,
+      passwordResetDelivery: passwordResetDelivery ?? createPasswordResetDelivery(env),
     }),
   )
 

@@ -36,13 +36,15 @@ Business code depends on this interface, not on S3, R2, GCS, Azure Blob, or a fi
 
 | Provider | When |
 | --- | --- |
-| `memory` | Tests. Default when `NODE_ENV=test`. |
-| `local` | Local development. Files go under `.local/document-storage` (gitignored). |
-| Future private object store | Production. Not wired in this phase. |
+| `memory` | Tests only. Default when `NODE_ENV=test`. Refused in production. |
+| `local` | Development only. Files go under `.local/document-storage` (gitignored). |
+| `s3` | Production private object storage. Default when `NODE_ENV=production`. |
 
-`memory` is refused in production. `local` is **not** production object storage. Production `createStorageProvider` refuses local unless `STORAGE_ALLOW_LOCAL=true` (emergency only).
+`S3StorageProvider` signs requests with AWS Signature Version 4 and talks to a private HTTPS endpoint (AWS S3 or an S3-compatible private endpoint). It does not create public ACLs, return signed URLs, or accept client-supplied keys. Production startup fails when `STORAGE_BUCKET`, `STORAGE_REGION`, `STORAGE_ACCESS_KEY`, or `STORAGE_SECRET_KEY` is missing. There is no fallback to memory or local storage. `STORAGE_ALLOW_LOCAL=true` remains an explicit emergency override only.
 
-Required production controls when a private bucket adapter is later wired:
+This adapter is implemented. A production bucket has not been provisioned or deployed in this repository.
+
+Required production controls for the private bucket:
 
 - private bucket / no anonymous object ACL
 - encryption at rest
@@ -83,9 +85,11 @@ List endpoints do not call storage (no N+1).
 
 ## Upload
 
-Clients cannot upload. `portal.documents.read` is unchanged. There is no `portal.documents.upload`.
+`POST /api/v1/client/documents` accepts one multipart file named `file` for the active organization. It requires `portal.documents.upload`, which `CLIENT_MEMBER` and `CLIENT_ADMIN` have. `CLIENT_VIEWER` does not.
 
-Agency ingest is an internal service plus:
+The server derives the client, organization, storage key, and visibility (`CLIENT`). A client-supplied `organizationId`, `senderId`, `storageKey`, `bucket`, `visibility`, `status`, or `owner` field is rejected. Validation covers extension, declared MIME, magic bytes, empty files, and the configured size limit. If the database insert fails, the stored object is deleted when possible. The response is the public document DTO and does not include a storage key.
+
+Agency ingest remains an internal service plus:
 
 ```bash
 npm run portal:store-document -- --organization-slug org-a --file ./brief.pdf --name 'Q2 brief' --visibility CLIENT

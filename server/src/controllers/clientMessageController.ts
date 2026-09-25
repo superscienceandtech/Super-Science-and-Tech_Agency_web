@@ -26,7 +26,12 @@ export function clientMessageController(pool: Pool) {
     createConversation: async (req: Request, res: Response) => {
       const scope = requireClientOrganizationScope(req)
       const input = parseOrThrow(createConversationSchema, req.body)
-      res.status(201).json({ data: await createClientConversation(pool, scope.organizationId, input.subject) })
+      res.status(201).json({
+        data: await createClientConversation(pool, scope.organizationId, input.subject, {
+          clientUserId: scope.clientUserId,
+          requestId: req.requestId,
+        }),
+      })
     },
     createMessage: async (req: Request, res: Response) => {
       const scope = requireClientOrganizationScope(req)
@@ -38,6 +43,7 @@ export function clientMessageController(pool: Pool) {
           conversationId,
           clientUserId: scope.clientUserId,
           body: input.body,
+          requestId: req.requestId,
         }),
       })
     },

@@ -14,6 +14,7 @@
     "staff:assign-role": "tsx src/auth/assignRoleCli.ts",
     "staff:remove-role": "tsx src/auth/removeRoleCli.ts",
     "client:create": "tsx src/client/createClientCli.ts",
+    "client:create-multi-org-fixture": "tsx src/portal/multiOrgFixtureCli.ts",
     "portal:create-project": "tsx src/portal/createProjectCli.ts",
     "portal:store-document": "tsx src/portal/storeDocumentCli.ts",
     "portal:cleanup-storage": "tsx src/portal/cleanupStorageCli.ts",

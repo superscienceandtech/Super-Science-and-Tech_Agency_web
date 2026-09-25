@@ -9,6 +9,8 @@ import { usePortalQuery } from '../hooks/usePortalQuery.ts'
 import { downloadBlob } from '../lib/download.ts'
 import { PortalApiError, userSafeError } from '../lib/errors.ts'
 import { DocumentList } from '../components/DocumentList.tsx'
+import { DocumentUpload } from '../components/DocumentUpload.tsx'
+import { canUploadDocuments } from '../lib/permissions.ts'
 import type { ClientDocument } from '../types.ts'
 
 export function DocumentsPage() {
@@ -42,6 +44,7 @@ export function DocumentsPage() {
       <p className="portal-kicker">Documents</p>
       <h1>Documents</h1>
       <p className="portal-lede">Files shared with this organization. Downloads are authorized by the server.</p>
+      {canUploadDocuments(session) ? <DocumentUpload onUploaded={query.reload} /> : null}
       {downloadError ? (
         <p className="portal-inline-error" role="alert">
           {downloadError}

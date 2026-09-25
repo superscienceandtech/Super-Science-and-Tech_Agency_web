@@ -1,6 +1,6 @@
 # Client authentication (P6)
 
-This is the client identity and access foundation for Super Science and Tech. It is not the Client Portal UI, Agency OS, MFA, or a password-reset product.
+This is the client identity and access foundation for Super Science and Tech. The Client Portal UI is documented with the portal resources. Password reset and TOTP MFA are separate documents.
 
 Staff authentication remains a separate security domain: [authentication.md](authentication.md).
 

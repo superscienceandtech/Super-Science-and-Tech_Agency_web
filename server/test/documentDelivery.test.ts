@@ -231,7 +231,7 @@ test('unauthenticated, staff, disabled, and missing-permission download attempts
   const me = await json(ctx.app, { path: '/api/v1/client/auth/me', cookie: memberCookie })
   const permissions = (me.body.data as { permissions: string[] }).permissions
   assert.ok(permissions.includes('portal.documents.read'))
-  assert.equal(permissions.includes('portal.documents.upload'), false)
+  assert.equal(permissions.includes('portal.documents.upload'), true)
   assert.equal(permissions.includes('staff.users.manage'), false)
   const disabled = await createClientWithMembership(ctx.pool, env, {
     email: 'storage-disabled@example.com',

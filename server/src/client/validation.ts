@@ -25,6 +25,25 @@ export const selectClientOrganizationSchema = z
   })
   .strict()
 
+export const passwordResetRequestSchema = z
+  .object({
+    email: z.email().max(320),
+  })
+  .strict()
+
+export const passwordResetConfirmSchema = z
+  .object({
+    token: z.string().min(20).max(200),
+    password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+  })
+  .strict()
+
+export const mfaCodeSchema = z
+  .object({
+    code: z.string().trim().min(6).max(32),
+  })
+  .strict()
+
 export type ClientLoginInput = z.infer<typeof clientLoginSchema>
 export type CreateClientUserInput = z.infer<typeof createClientUserSchema>
 export type SelectClientOrganizationInput = z.infer<typeof selectClientOrganizationSchema>

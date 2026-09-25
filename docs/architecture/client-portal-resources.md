@@ -72,10 +72,13 @@ VIEWER can read messages. MEMBER and ADMIN can create conversations and messages
 | --- | --- | --- | --- |
 | `portal.projects.read` | ✓ | ✓ | ✓ |
 | `portal.documents.read` | ✓ | ✓ | ✓ |
+| `portal.documents.upload` | | ✓ | ✓ |
 | `portal.messages.read` | ✓ | ✓ | ✓ |
 | `portal.messages.create` | | ✓ | ✓ |
 
-No project/document write permissions. No staff or CRM permissions.
+`POST /api/v1/client/documents` accepts one multipart file for the active organization. The server sets visibility to `CLIENT` and ignores client-supplied organization, storage key, bucket, visibility, and status. VIEWER cannot upload. No staff or CRM permissions are granted here.
+
+A local multi-organization fixture is `npm run client:create-multi-org-fixture`. It creates `qa-multi-org@example.test` in `qa-alpha` and `qa-beta`, with an Alpha Build milestone set on the alpha project. It is test data, not customer data.
 
 ## IDOR
 

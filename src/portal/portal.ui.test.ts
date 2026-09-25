@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { loginPath } from './auth/paths.ts'
-import { canCreateMessages } from './lib/permissions.ts'
+import { canCreateMessages, canUploadDocuments } from './lib/permissions.ts'
 import { createMessagePayload } from './lib/messageDraft.ts'
 import { messageForStatus } from './lib/errors.ts'
 import type { ClientSessionView } from './types.ts'
@@ -20,6 +20,15 @@ const session = (permissions: string[]): ClientSessionView => ({
 test('unauthenticated portal traffic is sent to login', () => {
   assert.equal(loginPath('/portal'), '/portal/login')
   assert.equal(loginPath('/portal/projects'), '/portal/login?next=%2Fportal%2Fprojects')
+})
+
+test('viewer cannot upload documents while member and admin can', () => {
+  const viewer = session(['portal.documents.read'])
+  const member = session(['portal.documents.read', 'portal.documents.upload'])
+  const admin = session(['portal.documents.read', 'portal.documents.upload'])
+  assert.equal(canUploadDocuments(viewer), false)
+  assert.equal(canUploadDocuments(member), true)
+  assert.equal(canUploadDocuments(admin), true)
 })
 
 test('viewer cannot compose messages while member can', () => {

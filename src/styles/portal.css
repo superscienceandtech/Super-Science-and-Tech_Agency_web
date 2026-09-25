@@ -111,7 +111,8 @@
 .portal-org select,
 .portal-login input,
 .portal-composer input,
-.portal-composer textarea {
+.portal-composer textarea,
+.portal-composer input[type='file'] {
   width: 100%;
   min-height: 44px;
   border: 1px solid var(--color-border);

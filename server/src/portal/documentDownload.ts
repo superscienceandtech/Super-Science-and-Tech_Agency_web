@@ -1,5 +1,6 @@
 import type { Response } from 'express'
 import { pipeline } from 'node:stream/promises'
+import { recordAudit } from '../audit/audit.ts'
 import { log } from '../logging/logger.ts'
 import type { Pool } from '../db/pool.ts'
 import { contentDispositionAttachment } from '../storage/filenames.ts'
@@ -64,6 +65,16 @@ export async function streamClientDocumentDownload(
       documentId: document.id,
       organizationId: input.organizationId,
       clientUserId: input.clientUserId,
+    })
+    await recordAudit(pool, {
+      actorType: 'CLIENT',
+      actorId: input.clientUserId,
+      organizationId: input.organizationId,
+      action: 'CLIENT_DOCUMENT_DOWNLOADED',
+      resourceType: 'client_document',
+      resourceId: document.id,
+      outcome: 'SUCCESS',
+      requestId: input.requestId,
     })
     await pipeline(object.body, input.res)
   } catch (error) {

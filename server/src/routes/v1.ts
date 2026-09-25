@@ -24,6 +24,7 @@ import { requireStaffAuth } from '../auth/requireStaffAuth.ts'
 import { asyncHandler } from '../http/asyncHandler.ts'
 import { createRateLimiter } from '../middleware/rateLimit.ts'
 import { staffGuard } from '../middleware/staffGuard.ts'
+import type { PasswordResetDelivery } from '../client/passwordResetDelivery.ts'
 import type { StorageProvider } from '../storage/types.ts'
 
 export function createV1Router(
@@ -34,6 +35,7 @@ export function createV1Router(
     loginRateMax: number
     staffRoutesEnabled: boolean
     storage: StorageProvider
+    passwordResetDelivery: PasswordResetDelivery
   },
 ) {
   const router = Router()
@@ -45,7 +47,7 @@ export function createV1Router(
   const activities = activityController(pool)
   const staff = staffController(pool)
   const organizations = organizationController(pool)
-  const clientAuth = clientAuthController(pool, env)
+  const clientAuth = clientAuthController(pool, env, options.passwordResetDelivery)
   const clientProjects = clientProjectController(pool)
   const clientDocuments = clientDocumentController(pool, options.storage, env.STORAGE_MAX_BYTES)
   const documentDownloadLimit = createRateLimiter({ windowMs: 60_000, max: 40 })
@@ -84,6 +86,28 @@ export function createV1Router(
     asyncHandler(clientAuth.login),
   )
   router.post('/client/auth/logout', csrf, asyncHandler(clientAuth.logout))
+  router.post(
+    '/client/auth/mfa/verify',
+    csrf,
+    createRateLimiter({ windowMs: 15 * 60 * 1000, max: options.loginRateMax }),
+    asyncHandler(clientAuth.verifyMfa),
+  )
+  router.post(
+    '/client/auth/password-reset/request',
+    csrf,
+    createRateLimiter({ windowMs: 15 * 60 * 1000, max: 8 }),
+    asyncHandler(clientAuth.requestPasswordReset),
+  )
+  router.post(
+    '/client/auth/password-reset/confirm',
+    csrf,
+    createRateLimiter({ windowMs: 15 * 60 * 1000, max: 8 }),
+    asyncHandler(clientAuth.confirmPasswordReset),
+  )
+  router.get('/client/auth/mfa', clientAuthRequired, asyncHandler(clientAuth.mfaStatus))
+  router.post('/client/auth/mfa/setup', clientAuthRequired, csrf, asyncHandler(clientAuth.mfaSetup))
+  router.post('/client/auth/mfa/enable', clientAuthRequired, csrf, asyncHandler(clientAuth.mfaEnable))
+  router.post('/client/auth/mfa/disable', clientAuthRequired, csrf, asyncHandler(clientAuth.mfaDisable))
   router.get('/client/auth/me', asyncHandler(clientAuth.me))
   router.post(
     '/client/auth/organization',
@@ -132,6 +156,13 @@ export function createV1Router(
     clientAuthRequired,
     requireClientPermission('portal.documents.read'),
     asyncHandler(clientDocuments.get),
+  )
+  router.post(
+    '/client/documents',
+    clientAuthRequired,
+    requireClientPermission('portal.documents.upload'),
+    csrf,
+    asyncHandler(clientDocuments.upload),
   )
   router.get(
     '/client/documents/:id/download',

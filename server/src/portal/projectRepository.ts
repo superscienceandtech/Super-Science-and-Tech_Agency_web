@@ -102,13 +102,22 @@ export async function insertMilestone(
     status: MilestoneStatus
     position: number
     dueAt?: string
+    completedAt?: string
   },
 ): Promise<Milestone> {
   const result = await db.query(
-    `INSERT INTO project_milestones (project_id, title, description, status, position, due_at)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO project_milestones (project_id, title, description, status, position, due_at, completed_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING *`,
-    [input.projectId, input.title, input.description, input.status, input.position, input.dueAt ?? null],
+    [
+      input.projectId,
+      input.title,
+      input.description,
+      input.status,
+      input.position,
+      input.dueAt ?? null,
+      input.completedAt ?? null,
+    ],
   )
   return mapMilestone(result.rows[0])
 }

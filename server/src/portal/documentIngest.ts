@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { recordAudit } from '../audit/audit.ts'
 import { log } from '../logging/logger.ts'
 import type { Pool } from '../db/pool.ts'
 import type { StorageProvider } from '../storage/types.ts'
@@ -29,6 +30,7 @@ export async function ingestAgencyDocument(
     declaredMimeType?: string
     visibility?: DocumentVisibility
     maxBytes: number
+    actor?: { type: 'CLIENT' | 'STAFF' | 'SYSTEM'; id?: string; action: string; requestId?: string }
   },
 ) {
   const organization = await getOrganizationById(pool, input.organizationId)
@@ -87,6 +89,19 @@ export async function ingestAgencyDocument(
       organizationId: organization.id,
       sizeBytes: validated.sizeBytes,
     })
+    if (input.actor) {
+      await recordAudit(pool, {
+        actorType: input.actor.type,
+        actorId: input.actor.id,
+        organizationId: organization.id,
+        action: input.actor.action,
+        resourceType: 'client_document',
+        resourceId: document.id,
+        outcome: 'SUCCESS',
+        requestId: input.actor.requestId,
+        metadata: { sizeBytes: validated.sizeBytes },
+      })
+    }
     return document
   } catch (error) {
     await storage.deleteObject(storageKey).catch(() => undefined)

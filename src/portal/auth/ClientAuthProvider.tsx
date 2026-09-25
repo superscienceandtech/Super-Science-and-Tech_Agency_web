@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { fetchClientSession, loginClient, logoutClient, selectClientOrganization } from '../api/resources.ts'
+import { fetchClientSession, loginClient, logoutClient, selectClientOrganization, verifyClientMfa } from '../api/resources.ts'
 import { PortalApiError, userSafeError } from '../lib/errors.ts'
 import type { ClientSessionView } from '../types.ts'
 import { ClientAuthContext, type AuthStatus } from './ClientAuthContext.ts'
@@ -50,7 +50,17 @@ export function ClientAuthProvider({ children, initialSession, skipBootstrap = f
 
   const login = useCallback(
     async (input: { email: string; password: string }) => {
-      await loginClient(input)
+      const result = await loginClient(input)
+      if ('mfaRequired' in result.data && result.data.mfaRequired) return 'mfa' as const
+      await refresh()
+      return 'ok' as const
+    },
+    [refresh],
+  )
+
+  const verifyMfa = useCallback(
+    async (code: string) => {
+      await verifyClientMfa(code)
       await refresh()
     },
     [refresh],
@@ -80,11 +90,12 @@ export function ClientAuthProvider({ children, initialSession, skipBootstrap = f
       scopeKey,
       refresh,
       login,
+      verifyMfa,
       logout,
       switchOrganization,
       handleUnauthorized,
     }),
-    [error, handleUnauthorized, login, logout, refresh, scopeKey, session, status, switchOrganization],
+    [error, handleUnauthorized, login, logout, refresh, scopeKey, session, status, switchOrganization, verifyMfa],
   )
 
   return <ClientAuthContext.Provider value={value}>{children}</ClientAuthContext.Provider>

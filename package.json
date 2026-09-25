@@ -19,6 +19,7 @@
     "staff:assign-role": "npm run staff:assign-role --prefix server",
     "staff:remove-role": "npm run staff:remove-role --prefix server",
     "client:create": "npm run client:create --prefix server",
+    "client:create-multi-org-fixture": "npm run client:create-multi-org-fixture --prefix server",
     "portal:create-project": "npm run portal:create-project --prefix server",
     "portal:store-document": "npm run portal:store-document --prefix server",
     "portal:cleanup-storage": "npm run portal:cleanup-storage --prefix server",

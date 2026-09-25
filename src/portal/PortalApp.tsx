@@ -5,7 +5,10 @@ import { PortalErrorBoundary } from './components/PortalErrorBoundary.tsx'
 import { PortalShell } from './components/PortalShell.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { DocumentsPage } from './pages/DocumentsPage.tsx'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { ResetPasswordPage } from './pages/ResetPasswordPage.tsx'
+import { SecurityPage } from './pages/SecurityPage.tsx'
 import { MessageDetailPage } from './pages/MessageDetailPage.tsx'
 import { MessagesPage } from './pages/MessagesPage.tsx'
 import { PortalNotFoundPage } from './pages/PortalNotFoundPage.tsx'
@@ -18,6 +21,8 @@ export function PortalApp() {
       <PortalErrorBoundary>
         <Routes>
           <Route path="/portal/login" element={<LoginPage />} />
+          <Route path="/portal/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/portal/reset-password" element={<ResetPasswordPage />} />
           <Route element={<RequireClientAuth />}>
             <Route path="/portal" element={<PortalShell />}>
               <Route index element={<DashboardPage />} />
@@ -26,6 +31,7 @@ export function PortalApp() {
               <Route path="documents" element={<DocumentsPage />} />
               <Route path="messages" element={<MessagesPage />} />
               <Route path="messages/:id" element={<MessageDetailPage />} />
+              <Route path="security" element={<SecurityPage />} />
               <Route path="*" element={<PortalNotFoundPage />} />
             </Route>
           </Route>

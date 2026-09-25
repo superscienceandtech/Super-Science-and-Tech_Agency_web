@@ -8,13 +8,15 @@ import { PortalApiError, userSafeError } from '../lib/errors.ts'
 import { LoadingState } from '../components/LoadingState.tsx'
 
 export function LoginPage() {
-  const { status, login } = useClientAuth()
+  const { status, login, verifyMfa } = useClientAuth()
   const [params] = useSearchParams()
   const next = safePortalReturnPath(params.get('next'))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [mfaRequired, setMfaRequired] = useState(false)
+  const [code, setCode] = useState('')
 
   if (status === 'loading') return <LoadingState label="Checking your session" />
   if (status === 'authenticated') return <Navigate to={next} replace />
@@ -24,7 +26,12 @@ export function LoginPage() {
     setBusy(true)
     setError(null)
     try {
-      await login({ email: email.trim(), password })
+      if (mfaRequired) {
+        await verifyMfa(code.trim())
+        return
+      }
+      const result = await login({ email: email.trim(), password })
+      if (result === 'mfa') setMfaRequired(true)
     } catch (caught) {
       setError(
         caught instanceof PortalApiError && caught.status === 401
@@ -69,26 +76,45 @@ export function LoginPage() {
             onChange={(event) => setEmail(event.target.value)}
             required
           />
-          <label htmlFor="portal-password">Password</label>
-          <input
-            id="portal-password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
+          {mfaRequired ? (
+            <>
+              <label htmlFor="portal-mfa">Authentication code</label>
+              <input
+                id="portal-mfa"
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                required
+              />
+            </>
+          ) : (
+            <>
+              <label htmlFor="portal-password">Password</label>
+              <input
+                id="portal-password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </>
+          )}
           {error ? (
             <p className="portal-inline-error" role="alert">
               {error}
             </p>
           ) : null}
           <button className="button" type="submit" disabled={busy}>
-            {busy ? 'Signing in…' : 'Sign in'}
+            {busy ? 'Signing in…' : mfaRequired ? 'Verify code' : 'Sign in'}
           </button>
         </form>
         <p className="portal-login-foot">
+          <Link to="/portal/forgot-password">Forgot password</Link>
+          {' · '}
           <Link to="/">Back to the public site</Link>
         </p>
       </main>

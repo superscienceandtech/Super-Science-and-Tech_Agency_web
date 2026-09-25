@@ -1,3 +1,4 @@
+import { recordAudit } from '../audit/audit.ts'
 import type { Pool } from '../db/pool.ts'
 import { getOrganizationById } from '../repositories/organizationRepository.ts'
 import { notFoundError, validationError } from '../validation/errors.ts'
@@ -70,14 +71,31 @@ export async function getClientConversation(
   }
 }
 
-export async function createClientConversation(pool: Pool, organizationId: string, subject: string) {
+export async function createClientConversation(
+  pool: Pool,
+  organizationId: string,
+  subject: string,
+  actor?: { clientUserId: string; requestId?: string },
+) {
   const conversation = await insertConversation(pool, { organizationId, subject })
+  if (actor) {
+    await recordAudit(pool, {
+      actorType: 'CLIENT',
+      actorId: actor.clientUserId,
+      organizationId,
+      action: 'CLIENT_CONVERSATION_CREATED',
+      resourceType: 'conversation',
+      resourceId: conversation.id,
+      outcome: 'SUCCESS',
+      requestId: actor.requestId,
+    })
+  }
   return toConversationPublic(conversation)
 }
 
 export async function createClientMessage(
   pool: Pool,
-  input: { organizationId: string; conversationId: string; clientUserId: string; body: string },
+  input: { organizationId: string; conversationId: string; clientUserId: string; body: string; requestId?: string },
 ) {
   const conversation = await getConversationInOrganization(pool, input.conversationId, input.organizationId)
   if (!conversation) throw notFoundError('Conversation not found.')
@@ -86,6 +104,16 @@ export async function createClientMessage(
     senderType: 'CLIENT',
     senderId: input.clientUserId,
     body: input.body,
+  })
+  await recordAudit(pool, {
+    actorType: 'CLIENT',
+    actorId: input.clientUserId,
+    organizationId: input.organizationId,
+    action: 'CLIENT_MESSAGE_CREATED',
+    resourceType: 'message',
+    resourceId: message.id,
+    outcome: 'SUCCESS',
+    requestId: input.requestId,
   })
   return toMessagePublic(message)
 }
