@@ -5,11 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "npm run dev --prefix server",
     "build": "tsc -b && npm run sitemap && vite build && npm run prerender",
+    "build:api": "npm run build --prefix server",
     "sitemap": "node --experimental-strip-types scripts/generate-sitemap.ts",
     "prerender": "node --experimental-strip-types scripts/prerender.ts",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "db:up": "docker compose up -d postgres",
+    "db:migrate": "npm run migrate --prefix server",
+    "db:reset": "npm run db:reset --prefix server",
+    "test:web": "node --experimental-strip-types --test src/lib/intake.test.ts",
+    "test:api": "npm test --prefix server"
   },
   "dependencies": {
     "react": "^19.2.8",

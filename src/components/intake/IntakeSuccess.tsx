@@ -15,13 +15,15 @@ export function IntakeSuccess({ result, titleId, introId, onClose }: IntakeSucce
     return (
       <div className="success-state">
         <span className="success-mark" aria-hidden="true">+</span>
-        <Eyebrow>Brief sent</Eyebrow>
+        <Eyebrow>Inquiry received</Eyebrow>
         <h2 id={titleId}>
           Good problems <br />
           <em>start with context.</em>
         </h2>
         <p id={introId}>
-          Your brief reached the submission service. The next step is qualification, then discovery and a proposal when there is a fit.
+          Your project inquiry has been received. The next step is qualification, then discovery and a proposal when there is a fit.
+          {result.attachmentOmitted &&
+            ' The file you selected was not transmitted. This service does not store attachments yet.'}
         </p>
         <TextLink type="button" onClick={onClose} withArrow>
           Close

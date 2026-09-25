@@ -21,6 +21,7 @@ export function ProjectIntakeModal({ open, onClose }: ProjectIntakeModalProps) {
   const [attempted, setAttempted] = useState(false)
   const [errors, setErrors] = useState<BriefErrors>({})
   const [submitState, setSubmitState] = useState<SubmitState>({ kind: 'idle' })
+  const [formStartedAt, setFormStartedAt] = useState(() => Date.now())
 
   const fieldId = (field: BriefField) => `${baseId}-${field}`
 
@@ -31,6 +32,7 @@ export function ProjectIntakeModal({ open, onClose }: ProjectIntakeModalProps) {
       setAttempted(false)
       setErrors({})
       setSubmitState({ kind: 'idle' })
+      setFormStartedAt(Date.now())
       formRef.current?.reset()
       dialog.showModal()
       panelRef.current?.focus()
@@ -138,6 +140,7 @@ export function ProjectIntakeModal({ open, onClose }: ProjectIntakeModalProps) {
               errors={errors}
               submitting={submitting}
               result={result}
+              formStartedAt={formStartedAt}
               onSubmit={handleSubmit}
               onChange={handleFormChange}
             />

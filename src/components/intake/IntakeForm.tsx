@@ -18,6 +18,7 @@ type IntakeFormProps = {
   result: SubmitResult | null
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onChange: (event: FormEvent<HTMLFormElement>) => void
+  formStartedAt: number
 }
 
 export function IntakeForm({
@@ -29,6 +30,7 @@ export function IntakeForm({
   result,
   onSubmit,
   onChange,
+  formStartedAt,
 }: IntakeFormProps) {
   const errorCount = Object.values(errors).filter(Boolean).length
 
@@ -43,6 +45,7 @@ export function IntakeForm({
         <label htmlFor={`${fieldId('name')}-website`}>Website</label>
         <input id={`${fieldId('name')}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
+      <input type="hidden" name="formStartedAt" value={String(formStartedAt)} />
       {attempted && errorCount > 0 && (
         <div className="form-alert" role="alert" tabIndex={-1}>
           <strong>{errorCount === 1 ? 'One field needs attention.' : `${errorCount} fields need attention.`}</strong>

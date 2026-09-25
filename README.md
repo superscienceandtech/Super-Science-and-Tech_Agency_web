@@ -9,9 +9,12 @@ The content policy is evidence-first: no invented clients, testimonials, metrics
 - P0: honest intake, native `<dialog>`, skip link, keyboard and focus behavior.
 - P1: typed content modules, component architecture, tokenized CSS.
 - P2: React Router public routes, content-driven detail pages, breadcrumbs, route metadata, sitemap generation, prerendered HTML.
-- P3 (current): production hardening — readable type, touch targets, self-hosted Manrope, route error boundary, SEO/social-card honesty, preview security headers. No backend, CRM or Client Portal.
+- P3: production hardening — readable type, touch targets, self-hosted Manrope, route error boundary, SEO/social-card honesty, preview security headers.
+- P4 (current): Lead & CRM foundation — Express API, PostgreSQL, project inquiry → lead. Client Portal, Agency OS, payments and AI Operations are not implemented.
 
-**Backend / CRM is not connected yet.** The intake form does not send data to a server unless `VITE_INTAKE_ENDPOINT` is configured (see below).
+**The intake form claims receipt only after `POST /api/v1/project-inquiries` returns 2xx.** When `VITE_INTAKE_ENDPOINT` is empty, the form still uses the honest mailto fallback: **Brief prepared / not yet sent**.
+
+CRM setup, entities, and API notes: [docs/crm/README.md](docs/crm/README.md).
 
 **Client Portal is not implemented yet.** The "Client login" control is a placeholder and only shows a notice.
 
@@ -48,13 +51,25 @@ Route-level `React.lazy` was evaluated and not used: `renderToString` prerender 
 - oxlint for linting
 - React Router for public routing
 - No state library, CSS framework, UI kit, analytics or tracking
-- Runtime dependencies: `react`, `react-dom`, `react-router`
+- Website runtime dependencies: `react`, `react-dom`, `react-router`
+- API (optional, `server/`): Express, `pg`, Zod. PostgreSQL via Docker Compose for local development.
 
 ## Local development
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # website only, http://localhost:5173
+```
+
+Website + CRM API:
+
+```bash
+docker compose up -d postgres
+npm install --prefix server
+npm run db:migrate
+npm run dev:api      # http://127.0.0.1:3001
+# in another terminal, with VITE_INTAKE_ENDPOINT set in .env.local:
+npm run dev
 ```
 
 ## Build
@@ -73,9 +88,12 @@ Copy `.env.example` to `.env.local` (git-ignored).
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_INTAKE_ENDPOINT` | Absolute URL that accepts a `POST` with `multipart/form-data` (fields of `ProjectBrief` plus `attachment` and `source`). When set, the form reports success only after a 2xx response. When empty, the form never claims receipt and instead opens a pre-filled `mailto:` draft to `hello@superscience.tech`. |
+| `VITE_INTAKE_ENDPOINT` | Absolute URL of `POST /api/v1/project-inquiries`. When set, the form reports success only after a 2xx response. When empty, the form never claims receipt and instead opens a pre-filled `mailto:` draft to `hello@superscience.tech`. |
+| `DATABASE_URL` | PostgreSQL URL for the API. |
+| `API_PORT` / `API_HOST` | API listen address. Defaults: `3001` / `127.0.0.1`. |
+| `CORS_ORIGIN` | Comma-separated allowed browser origins. |
 
-No endpoint exists yet in this repository. Any future endpoint must re-validate every field, the attachment type and size, and apply its own rate limiting and spam controls; client-side checks are a convenience, not a security boundary.
+See `.env.example` and [docs/crm/README.md](docs/crm/README.md). Client-side file checks remain a convenience, not a security boundary. Files are not uploaded in P4.
 
 ## Current features
 
@@ -90,7 +108,9 @@ No endpoint exists yet in this repository. Any future endpoint must re-validate 
 
 ## Current limitations
 
-- No backend or CRM: briefs are sent only via the visitor's own email client unless an endpoint is configured
+- CRM staff routes are unauthenticated and must stay off the public internet until auth exists
+- No file storage: selected attachments are not transmitted
+- Briefs go to email only when `VITE_INTAKE_ENDPOINT` is empty
 - No privacy policy page yet; the consent copy is intentionally minimal and has a placeholder for a future link
 - Client Portal is not implemented
 - No `og:image` / social preview image yet. Set `OG_IMAGE_PATH` in `src/lib/seo.ts` when a real asset exists. Do not invent a URL.

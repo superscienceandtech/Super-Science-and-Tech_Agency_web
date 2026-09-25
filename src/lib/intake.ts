@@ -64,7 +64,7 @@ export const FIELD_ORDER: BriefField[] = [
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 export const ATTACHMENT_ACCEPT_EXTENSIONS = ['.pdf', '.doc', '.docx', '.txt', '.md', '.png', '.jpg', '.jpeg'] as const
 export const ATTACHMENT_ACCEPT = ATTACHMENT_ACCEPT_EXTENSIONS.join(',')
-export const ATTACHMENT_HINT = `PDF, Word, text, Markdown, PNG or JPEG. Up to ${ATTACHMENT_MAX_BYTES / (1024 * 1024)} MB. This check happens in your browser only.`
+export const ATTACHMENT_HINT = `PDF, Word, text, Markdown, PNG or JPEG. Up to ${ATTACHMENT_MAX_BYTES / (1024 * 1024)} MB. This check happens in your browser only. Files are not uploaded to the server yet.`
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -130,27 +130,45 @@ export function briefFromForm(form: HTMLFormElement): ProjectBrief {
 
 export type SubmitResult =
   /** A configured endpoint confirmed receipt with a 2xx response. */
-  | { status: 'sent' }
+  | { status: 'sent'; attachmentOmitted: boolean }
   /** No endpoint is configured. Nothing left the browser; the visitor can send it by email. */
   | { status: 'mailto'; href: string; attachmentOmitted: boolean }
   /** The endpoint rejected the request or the network failed. Nothing was recorded. */
   | { status: 'error'; message: string }
 
+export type SubmitDeps = {
+  fetchFn?: typeof fetch
+  endpoint?: string | undefined
+}
+
 export const INTAKE_EMAIL = 'hello@superscience.tech'
 
 export function getIntakeEndpoint(): string | undefined {
-  const value = import.meta.env.VITE_INTAKE_ENDPOINT
+  const env = import.meta.env as ImportMetaEnv | undefined
+  const value = env?.VITE_INTAKE_ENDPOINT
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
 }
 
-function briefToFormData(brief: ProjectBrief): FormData {
-  const data = new FormData()
-  const { attachment, consent, ...textFields } = brief
-  for (const [key, value] of Object.entries(textFields)) data.append(key, value)
-  data.append('consent', String(consent))
-  if (attachment) data.append('attachment', attachment, attachment.name)
-  data.append('source', typeof window !== 'undefined' ? window.location.href : '')
-  return data
+export function briefToInquiryPayload(brief: ProjectBrief, extras: { sourceUrl?: string; formStartedAt?: number } = {}) {
+  return {
+    name: brief.name.trim(),
+    email: brief.email.trim(),
+    company: brief.company.trim() || undefined,
+    projectType: brief.type,
+    industry: brief.industry.trim() || undefined,
+    timeline: brief.timeline.trim() || undefined,
+    problem: brief.problem,
+    outcome: brief.outcome.trim() || undefined,
+    currentSystem: brief.currentSystem.trim() || undefined,
+    capabilities: brief.capabilities.trim() || undefined,
+    budget: brief.budget.trim() || undefined,
+    additional: brief.additional.trim() || undefined,
+    consent: brief.consent,
+    source: 'website' as const,
+    sourceUrl: extras.sourceUrl,
+    formStartedAt: extras.formStartedAt,
+    website: '',
+  }
 }
 
 function briefToMailto(brief: ProjectBrief): string {
@@ -182,20 +200,37 @@ function briefToMailto(brief: ProjectBrief): string {
   return `mailto:${INTAKE_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`
 }
 
-export async function submitBrief(brief: ProjectBrief): Promise<SubmitResult> {
-  const endpoint = getIntakeEndpoint()
+export async function submitBrief(brief: ProjectBrief, deps: SubmitDeps = {}): Promise<SubmitResult> {
+  const endpoint = deps.endpoint !== undefined ? deps.endpoint : getIntakeEndpoint()
 
   if (!endpoint) {
     return { status: 'mailto', href: briefToMailto(brief), attachmentOmitted: brief.attachment !== null }
   }
 
+  const formStartedAt = Number(typeof document !== 'undefined' ? document.querySelector<HTMLInputElement>('input[name="formStartedAt"]')?.value : '')
+  const sourceUrl = typeof window !== 'undefined' ? window.location.href : undefined
+  const fetchFn = deps.fetchFn ?? fetch
+
   try {
-    const response = await fetch(endpoint, { method: 'POST', body: briefToFormData(brief) })
-    if (response.ok) return { status: 'sent' }
-    return {
-      status: 'error',
-      message: `The submission service responded with status ${response.status}. Your brief was not recorded.`,
+    const response = await fetchFn(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(
+        briefToInquiryPayload(brief, {
+          sourceUrl,
+          formStartedAt: Number.isFinite(formStartedAt) && formStartedAt > 0 ? formStartedAt : undefined,
+        }),
+      ),
+    })
+    if (response.ok) return { status: 'sent', attachmentOmitted: brief.attachment !== null }
+    let message = `The submission service responded with status ${response.status}. Your brief was not recorded.`
+    try {
+      const payload = (await response.json()) as { error?: { message?: string } }
+      if (payload.error?.message) message = `${payload.error.message} Your brief was not recorded.`
+    } catch {
+      /* keep default */
     }
+    return { status: 'error', message }
   } catch {
     return {
       status: 'error',

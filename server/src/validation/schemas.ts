@@ -1,0 +1,91 @@
+import { z } from 'zod'
+import { ACTIVITY_TYPES, LEAD_SOURCES, LEAD_STATUSES, PROJECT_TYPES } from '../domain/types.ts'
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((value) => (value ? value : undefined))
+
+export const uuidSchema = z.uuid()
+
+export const projectInquirySchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  email: z.email().max(320),
+  company: optionalText(200),
+  phone: optionalText(40),
+  projectType: z.enum(PROJECT_TYPES),
+  industry: optionalText(200),
+  timeline: optionalText(200),
+  problem: z.string().trim().min(1).max(20_000),
+  outcome: optionalText(5000),
+  currentSystem: optionalText(5000),
+  capabilities: optionalText(2000),
+  budget: optionalText(200),
+  additional: optionalText(5000),
+  consent: z.literal(true),
+  source: z.enum(LEAD_SOURCES).default('website'),
+  sourceUrl: z.url().max(2000).optional(),
+  website: z.string().optional().default(''),
+  formStartedAt: z.number().int().positive().optional(),
+})
+
+export const createCompanySchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  website: optionalText(500),
+  industry: optionalText(200),
+  size: optionalText(80),
+  country: optionalText(80),
+  notes: optionalText(5000),
+})
+
+export const createContactSchema = z.object({
+  firstName: z.string().trim().min(1).max(120),
+  lastName: z.string().trim().max(120).optional().default(''),
+  email: z.email().max(320),
+  phone: optionalText(40),
+  companyId: uuidSchema.optional(),
+  jobTitle: optionalText(200),
+  notes: optionalText(5000),
+})
+
+export const createLeadSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  email: z.email().max(320),
+  phone: optionalText(40),
+  source: z.enum(LEAD_SOURCES).default('other'),
+  status: z.enum(LEAD_STATUSES).default('NEW'),
+  companyId: uuidSchema.optional(),
+  contactId: uuidSchema.optional(),
+  serviceInterest: optionalText(2000),
+  projectType: z.enum(PROJECT_TYPES).optional(),
+  budgetRange: optionalText(200),
+  timeline: optionalText(200),
+  summary: z.string().trim().min(1).max(20_000),
+  qualificationNotes: optionalText(5000),
+  ownerId: uuidSchema.optional(),
+})
+
+export const patchLeadSchema = z
+  .object({
+    status: z.enum(LEAD_STATUSES).optional(),
+    qualificationNotes: optionalText(5000),
+    ownerId: uuidSchema.nullable().optional(),
+    summary: z.string().trim().min(1).max(20_000).optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'Provide at least one field to update.' })
+
+export const createActivitySchema = z.object({
+  type: z.enum(ACTIVITY_TYPES),
+  description: z.string().trim().min(1).max(10_000),
+  createdBy: optionalText(200),
+})
+
+export type ProjectInquiryInput = z.infer<typeof projectInquirySchema>
+export type CreateCompanyInput = z.infer<typeof createCompanySchema>
+export type CreateContactInput = z.infer<typeof createContactSchema>
+export type CreateLeadInput = z.infer<typeof createLeadSchema>
+export type PatchLeadInput = z.infer<typeof patchLeadSchema>
+export type CreateActivityInput = z.infer<typeof createActivitySchema>
