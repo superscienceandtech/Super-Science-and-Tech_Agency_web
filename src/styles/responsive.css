@@ -361,6 +361,32 @@
   }
 }
 
+@media (max-width: 430px) {
+  h1 {
+    font-size: clamp(36px, 11vw, 54px);
+  }
+
+  .section-heading h1,
+  .section-heading h2,
+  .contact-line h1,
+  .contact-line h2,
+  .research-content h1,
+  .research-content h2,
+  .research-columns h2,
+  .not-found-page h1 {
+    font-size: clamp(32px, 9vw, 44px);
+  }
+
+  .project-modal h2,
+  .success-state h2 {
+    font-size: clamp(32px, 9vw, 43px);
+  }
+
+  .technology-line {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

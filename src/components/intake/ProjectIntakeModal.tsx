@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, MouseEvent as ReactMouseEvent } from 'react'
-import { briefFromForm, FIELD_ORDER, submitBrief, validateAttachment, validateBrief } from '../../lib/intake.ts'
+import { briefFromForm, FIELD_ORDER, isHoneypotFilled, submitBrief, validateAttachment, validateBrief } from '../../lib/intake.ts'
 import type { BriefErrors, BriefField, SubmitResult } from '../../lib/intake.ts'
 import { Eyebrow } from '../ui/Eyebrow.tsx'
 import { IntakeForm } from './IntakeForm.tsx'
@@ -73,6 +73,10 @@ export function ProjectIntakeModal({ open, onClose }: ProjectIntakeModalProps) {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = event.currentTarget
+    if (isHoneypotFilled(form)) {
+      setSubmitState({ kind: 'idle' })
+      return
+    }
     const brief = briefFromForm(form)
     const nextErrors = validateBrief(brief)
     setAttempted(true)

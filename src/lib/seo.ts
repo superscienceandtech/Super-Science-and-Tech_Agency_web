@@ -16,6 +16,20 @@ export type PageMetadata = {
 const SITE_NAME = site.name
 const ORIGIN = site.url
 
+/**
+ * Set this to a real public path (for example `/og.png`) when a brand social image exists.
+ * Do not invent a URL. Missing image is valid; metadata simply omits og:image.
+ */
+export const OG_IMAGE_PATH: string | undefined = undefined
+
+export function twitterCard(): 'summary' | 'summary_large_image' {
+  return OG_IMAGE_PATH ? 'summary_large_image' : 'summary'
+}
+
+export function ogImageAbsoluteUrl(): string | undefined {
+  return OG_IMAGE_PATH ? absoluteUrl(OG_IMAGE_PATH) : undefined
+}
+
 /** Existing homepage metadata from index.html — do not invent a new claim. */
 export const HOME_TITLE = 'Super Science and Tech | Technology, AI & Engineering'
 export const HOME_DESCRIPTION =
@@ -175,6 +189,7 @@ export function setPageMetadata(meta: PageMetadata) {
   if (typeof document === 'undefined') return
   const canonical = absoluteUrl(meta.path)
   const robots = meta.robots ?? 'index,follow'
+  const image = ogImageAbsoluteUrl()
   document.title = meta.title
   upsertMeta('meta[name="description"]', { name: 'description', content: meta.description })
   upsertMeta('meta[name="robots"]', { name: 'robots', content: robots })
@@ -183,8 +198,13 @@ export function setPageMetadata(meta: PageMetadata) {
   upsertMeta('meta[property="og:description"]', { property: 'og:description', content: meta.description })
   upsertMeta('meta[property="og:url"]', { property: 'og:url', content: canonical })
   upsertMeta('meta[property="og:type"]', { property: 'og:type', content: 'website' })
+  upsertMeta('meta[name="twitter:card"]', { name: 'twitter:card', content: twitterCard() })
   upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title', content: meta.title })
   upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description', content: meta.description })
+  if (image) {
+    upsertMeta('meta[property="og:image"]', { property: 'og:image', content: image })
+    upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image', content: image })
+  }
 }
 
 export function sitemapXml(paths: string[] = getPublicPaths()): string {

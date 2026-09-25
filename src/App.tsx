@@ -6,6 +6,7 @@ import { SiteFooter } from './components/layout/SiteFooter.tsx'
 import { SiteHeader } from './components/layout/SiteHeader.tsx'
 import { ProjectIntakeProvider } from './components/intake/ProjectIntakeProvider.tsx'
 import { ProjectIntakeModal } from './components/intake/ProjectIntakeModal.tsx'
+import { ErrorBoundary } from './components/system/ErrorBoundary.tsx'
 import { AppRoutes } from './routes.tsx'
 
 function RouteEffects() {
@@ -29,6 +30,7 @@ function RouteEffects() {
 }
 
 function App() {
+  const { pathname } = useLocation()
   const [projectOpen, setProjectOpen] = useState(false)
   const projectOpenerRef = useRef<HTMLElement | null>(null)
 
@@ -49,7 +51,9 @@ function App() {
         <RouteEffects />
         <SiteHeader onStartProject={openProject} />
         <main id="main" tabIndex={-1}>
-          <AppRoutes />
+          <ErrorBoundary key={pathname}>
+            <AppRoutes />
+          </ErrorBoundary>
         </main>
         <SiteFooter />
         <ProjectIntakeModal open={projectOpen} onClose={handleProjectClose} />

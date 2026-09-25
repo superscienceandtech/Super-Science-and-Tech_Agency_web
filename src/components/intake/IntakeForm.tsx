@@ -39,6 +39,10 @@ export function IntakeForm({
 
   return (
     <form ref={formRef} noValidate onSubmit={onSubmit} onChange={onChange}>
+      <div className="honeypot" aria-hidden="true">
+        <label htmlFor={`${fieldId('name')}-website`}>Website</label>
+        <input id={`${fieldId('name')}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
       {attempted && errorCount > 0 && (
         <div className="form-alert" role="alert" tabIndex={-1}>
           <strong>{errorCount === 1 ? 'One field needs attention.' : `${errorCount} fields need attention.`}</strong>

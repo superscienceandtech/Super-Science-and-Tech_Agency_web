@@ -64,7 +64,7 @@ export const FIELD_ORDER: BriefField[] = [
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 export const ATTACHMENT_ACCEPT_EXTENSIONS = ['.pdf', '.doc', '.docx', '.txt', '.md', '.png', '.jpg', '.jpeg'] as const
 export const ATTACHMENT_ACCEPT = ATTACHMENT_ACCEPT_EXTENSIONS.join(',')
-export const ATTACHMENT_HINT = `PDF, Word, text, Markdown, PNG or JPEG. Up to ${ATTACHMENT_MAX_BYTES / (1024 * 1024)} MB.`
+export const ATTACHMENT_HINT = `PDF, Word, text, Markdown, PNG or JPEG. Up to ${ATTACHMENT_MAX_BYTES / (1024 * 1024)} MB. This check happens in your browser only.`
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -95,6 +95,11 @@ export function validateBrief(brief: ProjectBrief): BriefErrors {
   if (attachmentError) errors.attachment = attachmentError
   if (!brief.consent) errors.consent = 'Confirm that we may use this information to respond to your inquiry.'
   return errors
+}
+
+export function isHoneypotFilled(form: HTMLFormElement): boolean {
+  const value = new FormData(form).get('website')
+  return typeof value === 'string' && value.trim() !== ''
 }
 
 export function briefFromForm(form: HTMLFormElement): ProjectBrief {

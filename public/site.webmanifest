@@ -1,0 +1,17 @@
+{
+  "name": "Super Science and Tech",
+  "short_name": "SST",
+  "description": "Technology, AI and engineering for complex problems.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#07100d",
+  "theme_color": "#07100d",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}

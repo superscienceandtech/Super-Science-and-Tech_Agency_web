@@ -14,6 +14,7 @@ type ServerEntry = {
   }
   absoluteUrl: (path: string) => string
   sitemapXml: (paths?: string[]) => string
+  twitterCard: () => string
 }
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -54,6 +55,10 @@ function applyMetadata(html: string, path: string) {
       `<meta property="og:description" content="${escapeAttr(meta.description)}" />`,
     )
     .replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${canonical}" />`)
+    .replace(
+      /<meta name="twitter:card" content="[^"]*" \/>/,
+      `<meta name="twitter:card" content="${entry.twitterCard()}" />`,
+    )
     .replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${escapeAttr(meta.title)}" />`)
     .replace(
       /<meta name="twitter:description" content="[^"]*" \/>/,
