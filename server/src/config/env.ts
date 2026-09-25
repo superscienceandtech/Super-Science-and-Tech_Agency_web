@@ -2,11 +2,20 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { config as loadEnv } from 'dotenv'
 import { z } from 'zod'
+import { isLoopbackHost } from '../http/loopback.ts'
 
 const root = resolve(import.meta.dirname, '../../..')
 if (existsSync(resolve(root, '.env'))) loadEnv({ path: resolve(root, '.env') })
 if (existsSync(resolve(root, '.env.local'))) loadEnv({ path: resolve(root, '.env.local'), override: true })
 loadEnv({ path: resolve(import.meta.dirname, '../../.env') })
+
+const booleanFlag = z
+  .enum(['true', 'false', '1', '0'])
+  .optional()
+  .transform((value) => {
+    if (value === undefined) return undefined
+    return value === 'true' || value === '1'
+  })
 
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -14,9 +23,17 @@ const EnvSchema = z.object({
   API_PORT: z.coerce.number().int().positive().default(3001),
   API_HOST: z.string().default('127.0.0.1'),
   CORS_ORIGIN: z.string().min(1, 'CORS_ORIGIN is required'),
+  STAFF_ROUTES_ENABLED: booleanFlag,
+  ENABLE_HSTS: booleanFlag,
+  TRUST_PROXY: booleanFlag,
 })
 
-export type AppEnv = z.infer<typeof EnvSchema> & { corsOrigins: string[] }
+export type AppEnv = Omit<z.infer<typeof EnvSchema>, 'STAFF_ROUTES_ENABLED' | 'ENABLE_HSTS' | 'TRUST_PROXY'> & {
+  corsOrigins: string[]
+  STAFF_ROUTES_ENABLED: boolean
+  ENABLE_HSTS: boolean
+  TRUST_PROXY: boolean
+}
 
 export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSchema>, string>> = {}): AppEnv {
   const parsed = EnvSchema.safeParse({
@@ -25,6 +42,9 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
     API_PORT: overrides.API_PORT ?? process.env.API_PORT,
     API_HOST: overrides.API_HOST ?? process.env.API_HOST,
     CORS_ORIGIN: overrides.CORS_ORIGIN ?? process.env.CORS_ORIGIN,
+    STAFF_ROUTES_ENABLED: overrides.STAFF_ROUTES_ENABLED ?? process.env.STAFF_ROUTES_ENABLED,
+    ENABLE_HSTS: overrides.ENABLE_HSTS ?? process.env.ENABLE_HSTS,
+    TRUST_PROXY: overrides.TRUST_PROXY ?? process.env.TRUST_PROXY,
   })
 
   if (!parsed.success) {
@@ -44,5 +64,21 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
     throw new Error('Invalid environment configuration. CORS_ORIGIN must not be * in production.')
   }
 
-  return { ...parsed.data, corsOrigins }
+  const staffRoutesEnabled = parsed.data.STAFF_ROUTES_ENABLED ?? parsed.data.NODE_ENV !== 'production'
+  const enableHsts = parsed.data.ENABLE_HSTS ?? false
+  const trustProxy = parsed.data.TRUST_PROXY ?? false
+
+  if (parsed.data.NODE_ENV === 'production' && staffRoutesEnabled && !isLoopbackHost(parsed.data.API_HOST)) {
+    throw new Error(
+      'Invalid environment configuration. STAFF_ROUTES_ENABLED cannot be true in production unless API_HOST is a loopback address.',
+    )
+  }
+
+  return {
+    ...parsed.data,
+    corsOrigins,
+    STAFF_ROUTES_ENABLED: staffRoutesEnabled,
+    ENABLE_HSTS: enableHsts,
+    TRUST_PROXY: trustProxy,
+  }
 }

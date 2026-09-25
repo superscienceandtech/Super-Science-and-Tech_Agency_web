@@ -64,7 +64,7 @@ export const FIELD_ORDER: BriefField[] = [
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 export const ATTACHMENT_ACCEPT_EXTENSIONS = ['.pdf', '.doc', '.docx', '.txt', '.md', '.png', '.jpg', '.jpeg'] as const
 export const ATTACHMENT_ACCEPT = ATTACHMENT_ACCEPT_EXTENSIONS.join(',')
-export const ATTACHMENT_HINT = `PDF, Word, text, Markdown, PNG or JPEG. Up to ${ATTACHMENT_MAX_BYTES / (1024 * 1024)} MB. This check happens in your browser only. Files are not uploaded to the server yet.`
+export const ATTACHMENT_HINT = `PDF, Word, text, Markdown, PNG or JPEG. Up to ${ATTACHMENT_MAX_BYTES / (1024 * 1024)} MB. This check happens in your browser only. Attachments are currently not transmitted or stored.`
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

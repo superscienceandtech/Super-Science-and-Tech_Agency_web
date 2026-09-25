@@ -6,8 +6,10 @@ import { healthController } from './controllers/healthController.ts'
 import { asyncHandler } from './http/asyncHandler.ts'
 import { errorHandler } from './middleware/errorHandler.ts'
 import { httpLog } from './middleware/httpLog.ts'
+import { corsOriginOption, originGuard } from './middleware/originGuard.ts'
 import { createRateLimiter } from './middleware/rateLimit.ts'
 import { requestId } from './middleware/requestId.ts'
+import { securityHeaders } from './middleware/securityHeaders.ts'
 import { createV1Router } from './routes/v1.ts'
 import { HttpError } from './validation/errors.ts'
 
@@ -20,19 +22,24 @@ export type CreateAppOptions = {
 export function createApp({ env, pool, inquiryRateMax = 20 }: CreateAppOptions) {
   const app = express()
   app.disable('x-powered-by')
+  app.set('trust proxy', env.TRUST_PROXY ? 1 : false)
   app.use(requestId)
+  app.use(securityHeaders(env))
   app.use(httpLog)
+  app.use(originGuard(env))
   app.use(
     cors({
-      origin: env.corsOrigins.includes('*') ? true : env.corsOrigins,
+      origin: corsOriginOption(env),
       methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Accept', 'X-Request-Id'],
+      maxAge: 600,
     }),
   )
-  app.use(express.json({ limit: '32kb' }))
+  app.use(express.json({ limit: '32kb', strict: true }))
   app.use(createRateLimiter({ windowMs: 60_000, max: 120 }))
 
   app.get('/health', asyncHandler(healthController(pool)))
-  app.use('/api/v1', createV1Router(pool, { inquiryRateMax }))
+  app.use('/api/v1', createV1Router(pool, { inquiryRateMax, staffRoutesEnabled: env.STAFF_ROUTES_ENABLED }))
 
   app.use((req, _res, next) => {
     next(new HttpError(404, 'NOT_FOUND', `No route for ${req.method} ${req.path}`))

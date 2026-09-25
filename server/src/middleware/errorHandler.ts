@@ -2,9 +2,16 @@ import type { NextFunction, Request, Response } from 'express'
 import { log } from '../logging/logger.ts'
 import { HttpError } from '../validation/errors.ts'
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 export function errorHandler(env: string) {
   return (error: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (error instanceof HttpError) {
+      if (error.status === 429 && isRecord(error.details) && typeof error.details.retryAfterSec === 'number') {
+        res.setHeader('Retry-After', String(error.details.retryAfterSec))
+      }
       res.status(error.status).json({
         error: {
           code: error.code,
@@ -15,15 +22,21 @@ export function errorHandler(env: string) {
       return
     }
 
-    const isPayload = typeof error === 'object' && error !== null && 'type' in error && error.type === 'entity.too.large'
-    if (isPayload) {
+    const type = isRecord(error) && 'type' in error ? String(error.type) : ''
+    if (type === 'entity.too.large') {
       res.status(413).json({
         error: { code: 'PAYLOAD_TOO_LARGE', message: 'The request body is too large.' },
       })
       return
     }
+    if (type === 'entity.parse.failed' || error instanceof SyntaxError) {
+      res.status(400).json({
+        error: { code: 'INVALID_JSON', message: 'The request body is not valid JSON.' },
+      })
+      return
+    }
 
-    const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : ''
+    const code = isRecord(error) && 'code' in error ? String(error.code) : ''
     if (code.startsWith('23')) {
       res.status(400).json({
         error: { code: 'CONSTRAINT_VIOLATION', message: 'The request conflicts with stored records.' },

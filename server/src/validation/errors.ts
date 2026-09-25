@@ -23,8 +23,12 @@ export function payloadTooLargeError() {
   return new HttpError(413, 'PAYLOAD_TOO_LARGE', 'The request body is too large.')
 }
 
-export function rateLimitError() {
-  return new HttpError(429, 'RATE_LIMITED', 'Too many requests. Try again later.')
+export function rateLimitError(retryAfterSec?: number) {
+  return new HttpError(429, 'RATE_LIMITED', 'Too many requests. Try again later.', retryAfterSec ? { retryAfterSec } : undefined)
+}
+
+export function originNotAllowedError() {
+  return new HttpError(403, 'ORIGIN_NOT_ALLOWED', 'The request origin is not allowed.')
 }
 
 export function databaseError() {

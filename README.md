@@ -10,11 +10,14 @@ The content policy is evidence-first: no invented clients, testimonials, metrics
 - P1: typed content modules, component architecture, tokenized CSS.
 - P2: React Router public routes, content-driven detail pages, breadcrumbs, route metadata, sitemap generation, prerendered HTML.
 - P3: production hardening — readable type, touch targets, self-hosted Manrope, route error boundary, SEO/social-card honesty, preview security headers.
-- P4 (current): Lead & CRM foundation — Express API, PostgreSQL, project inquiry → lead. Client Portal, Agency OS, payments and AI Operations are not implemented.
+- P4: Lead & CRM foundation — Express API, PostgreSQL, project inquiry → lead.
+- P5A (current): production security hardening — API headers, CORS, staff-route isolation, threat model. Authentication, RBAC, Client Portal, Agency OS, payments and AI Operations are not implemented.
 
 **The intake form claims receipt only after `POST /api/v1/project-inquiries` returns 2xx.** When `VITE_INTAKE_ENDPOINT` is empty, the form still uses the honest mailto fallback: **Brief prepared / not yet sent**.
 
 CRM setup, entities, and API notes: [docs/crm/README.md](docs/crm/README.md).
+
+Security baseline, threat model, and staff-API limitation: [docs/security/security-baseline.md](docs/security/security-baseline.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/staff-api.md](docs/security/staff-api.md).
 
 **Client Portal is not implemented yet.** The "Client login" control is a placeholder and only shows a notice.
 
@@ -91,9 +94,12 @@ Copy `.env.example` to `.env.local` (git-ignored).
 | `VITE_INTAKE_ENDPOINT` | Absolute URL of `POST /api/v1/project-inquiries`. When set, the form reports success only after a 2xx response. When empty, the form never claims receipt and instead opens a pre-filled `mailto:` draft to `hello@superscience.tech`. |
 | `DATABASE_URL` | PostgreSQL URL for the API. |
 | `API_PORT` / `API_HOST` | API listen address. Defaults: `3001` / `127.0.0.1`. |
-| `CORS_ORIGIN` | Comma-separated allowed browser origins. |
+| `CORS_ORIGIN` | Comma-separated allowed browser origins. `*` is refused in production. |
+| `STAFF_ROUTES_ENABLED` | Unauthenticated CRM routes. Default `true` in development/test, `false` in production. |
+| `ENABLE_HSTS` | API HSTS header. Default `false`. Enable only when HTTPS is guaranteed. |
+| `TRUST_PROXY` | Trust one reverse proxy for client IP. Default `false`. |
 
-See `.env.example` and [docs/crm/README.md](docs/crm/README.md). Client-side file checks remain a convenience, not a security boundary. Files are not uploaded in P4.
+See `.env.example`, [docs/crm/README.md](docs/crm/README.md), and [docs/security/security-baseline.md](docs/security/security-baseline.md). Client-side file checks remain a convenience, not a security boundary. Attachments are currently not transmitted or stored.
 
 ## Current features
 
@@ -108,7 +114,8 @@ See `.env.example` and [docs/crm/README.md](docs/crm/README.md). Client-side fil
 
 ## Current limitations
 
-- CRM staff routes are unauthenticated and must stay off the public internet until auth exists
+- Authentication and authorization are not implemented
+- CRM staff routes are unauthenticated; they default off in production and must stay off the public internet. See [docs/security/staff-api.md](docs/security/staff-api.md)
 - No file storage: selected attachments are not transmitted
 - Briefs go to email only when `VITE_INTAKE_ENDPOINT` is empty
 - No privacy policy page yet; the consent copy is intentionally minimal and has a placeholder for a future link
@@ -116,7 +123,7 @@ See `.env.example` and [docs/crm/README.md](docs/crm/README.md). Client-side fil
 - No `og:image` / social preview image yet. Set `OG_IMAGE_PATH` in `src/lib/seo.ts` when a real asset exists. Do not invent a URL.
 - No dedicated Apple touch PNG; the SVG favicon is the current mark
 - Production hosts must apply security headers themselves (see below). Vite `server`/`preview` headers do not become production policy.
-- No automated tests
+- Website intake tests: `npm run test:web`. API tests (Postgres required): `npm run test:api`.
 
 ## Production hosting
 

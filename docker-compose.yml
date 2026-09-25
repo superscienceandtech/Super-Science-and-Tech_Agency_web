@@ -1,3 +1,5 @@
+# Development-only PostgreSQL. Credentials below are local defaults, not production secrets.
+# The host port is bound to loopback so the database is not published on other interfaces.
 services:
   postgres:
     image: postgres:16-alpine
@@ -6,7 +8,7 @@ services:
       POSTGRES_PASSWORD: sst
       POSTGRES_DB: sst_crm
     ports:
-      - '5433:5432'
+      - '127.0.0.1:5433:5432'
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U sst -d sst_crm']
       interval: 3s

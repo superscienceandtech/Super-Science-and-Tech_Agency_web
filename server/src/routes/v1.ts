@@ -8,8 +8,9 @@ import { inquiryController } from '../controllers/inquiryController.ts'
 import { leadController } from '../controllers/leadController.ts'
 import { asyncHandler } from '../http/asyncHandler.ts'
 import { createRateLimiter } from '../middleware/rateLimit.ts'
+import { staffGuard } from '../middleware/staffGuard.ts'
 
-export function createV1Router(pool: Pool, options: { inquiryRateMax: number }) {
+export function createV1Router(pool: Pool, options: { inquiryRateMax: number; staffRoutesEnabled: boolean }) {
   const router = Router()
   const inquiries = inquiryController(pool)
   const leads = leadController(pool)
@@ -23,6 +24,8 @@ export function createV1Router(pool: Pool, options: { inquiryRateMax: number }) 
     createRateLimiter({ windowMs: 15 * 60 * 1000, max: options.inquiryRateMax }),
     asyncHandler(inquiries.create),
   )
+
+  router.use(staffGuard(options.staffRoutesEnabled))
   router.get('/leads', asyncHandler(leads.list))
   router.get('/leads/:id', asyncHandler(leads.get))
   router.post('/leads', asyncHandler(leads.create))

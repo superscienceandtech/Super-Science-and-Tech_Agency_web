@@ -16,7 +16,7 @@ CRM domain (inquiry → lead → activity)
 PostgreSQL
 ```
 
-Staff CRM routes exist so the domain can be exercised. They are **unauthenticated**. Do not expose this API to the public internet until staff authentication exists. The process binds to `127.0.0.1` by default.
+Staff CRM routes exist so the domain can be exercised. They are **unauthenticated**. Do not expose this API to the public internet until staff authentication exists. The process binds to `127.0.0.1` by default. Production disables staff routes unless they are explicitly enabled on a loopback bind. Details: [docs/security/staff-api.md](../security/staff-api.md).
 
 ## Entities implemented now
 
@@ -101,7 +101,8 @@ API + database:
 ```bash
 docker compose up -d postgres
 cp .env.example .env.local
-# set DATABASE_URL, CORS_ORIGIN, and VITE_INTAKE_ENDPOINT as in .env.example
+# Point DATABASE_URL at the local Compose instance (127.0.0.1:5433).
+# Compose credentials are development-only values from docker-compose.yml — never reuse them in production.
 npm install --prefix server
 npm run db:migrate
 npm run dev:api
@@ -127,6 +128,9 @@ npm run test:web
 | `API_PORT` | API | Default `3001` |
 | `API_HOST` | API | Default `127.0.0.1` |
 | `CORS_ORIGIN` | API | Comma-separated allowed origins. `*` is refused in production. |
+| `STAFF_ROUTES_ENABLED` | API | Unauthenticated staff routes. Default on in development/test, off in production. |
+| `ENABLE_HSTS` | API | Opt-in HSTS. Default off. |
+| `TRUST_PROXY` | API | Trust one reverse proxy. Default off. |
 | `NODE_ENV` | API | `development` \| `test` \| `production` |
 | `VITE_INTAKE_ENDPOINT` | Website | Full URL of `POST /api/v1/project-inquiries`. Empty keeps mailto. |
 
@@ -134,13 +138,17 @@ Never commit `.env` or `.env.local`.
 
 ## Security assumptions
 
+P5A baseline: [docs/security/security-baseline.md](../security/security-baseline.md).
+
 - Public intake input is untrusted.
 - Body limit is 32 KB.
-- In-memory rate limits (per process, per IP + route).
+- In-memory rate limits (per process, per IP + route). Inquiry: 20 / 15 minutes. Global: 120 / minute.
 - Honeypot field `website` and optional `formStartedAt` timing.
-- CORS is origin-restricted.
+- CORS is origin-restricted. Unexpected origins are rejected.
+- Staff routes are unauthenticated and must not be public.
 - No file storage, no authentication, no captcha, no third-party spam service.
-- Client-side file checks are UX only.
+- Client-side file checks are UX only. Attachments are currently not transmitted or stored.
+- Vite headers are not production headers.
 
 ## Privacy (facts, not legal claims)
 
@@ -157,10 +165,12 @@ Production PostgreSQL needs automated backups, a retention policy, and restore t
 ## Future deployment (not implemented)
 
 ```
-Browser → HTTPS → static website
-                → API (this service)
-                → PostgreSQL
+Internet → HTTPS → static website
+                → API (health + project-inquiries only)
+                → private PostgreSQL
 ```
+
+Do not expose PostgreSQL to the internet. Do not reverse-proxy staff routes until authentication exists.
 
 ## Future entities (documented only)
 

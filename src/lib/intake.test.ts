@@ -82,3 +82,16 @@ test('briefToInquiryPayload never includes a file', () => {
   assert.equal(payload.website, '')
   assert.equal(payload.source, 'website')
 })
+
+test('submitBrief never claims receipt on a 500 with an HTML-looking body', async () => {
+  const result = await submitBrief(validBrief(), {
+    endpoint: 'http://127.0.0.1:3001/api/v1/project-inquiries',
+    fetchFn: async () =>
+      new Response('<script>alert(1)</script>', {
+        status: 500,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+  })
+  assert.equal(result.status, 'error')
+  if (result.status === 'error') assert.match(result.message, /not recorded/i)
+})

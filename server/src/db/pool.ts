@@ -5,6 +5,7 @@ export function createPool(connectionString: string) {
     connectionString,
     max: 10,
     idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 5_000,
   })
 }
 
