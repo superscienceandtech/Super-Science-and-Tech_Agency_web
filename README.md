@@ -9,7 +9,8 @@ The content policy is evidence-first: no invented clients, testimonials, metrics
 - Phase 1: React + TypeScript + Vite foundation, responsive homepage, project intake modal, mobile navigation, accessibility foundation.
 - Phase 2: Full information architecture (Solutions, Capabilities, Industries, Work, Research, Products, Technology, Company), mega-menu, capability explorer with delivery-mode labels, expanded intake form, SEO metadata, Organization JSON-LD, `robots.txt`, `sitemap.xml`.
 - Phase 3 / P0: git safety, honest intake submission, consent, file-upload checks, native `<dialog>`, menu and navigation accessibility, semantics, skip link, contrast fixes, template cleanup.
-- P1 (current): typed content modules, component architecture, tokenized CSS layers. Still one route; no backend, CRM or Client Portal.
+- P1: typed content modules, component architecture, tokenized CSS layers.
+- P2 (current): React Router public routes, content-driven detail pages, breadcrumbs, route metadata, sitemap generation, prerendered HTML. No backend, CRM or Client Portal.
 
 **Backend / CRM is not connected yet.** The intake form does not send data to a server unless `VITE_INTAKE_ENDPOINT` is configured (see below).
 
@@ -17,31 +18,35 @@ The content policy is evidence-first: no invented clients, testimonials, metrics
 
 ## Architecture
 
-Single-page application, one route, hash-anchored sections.
+Routed React application. Primary navigation uses real paths; hash anchors remain only for same-page targets such as `#main` and `#top`.
 
 ```
-index.html            document shell, SEO meta, Organization JSON-LD, font links
-public/               favicon.svg (temporary neutral mark), robots.txt, sitemap.xml
+index.html            document shell, default SEO meta, Organization JSON-LD, font links
+public/               favicon.svg, robots.txt, generated sitemap.xml
+scripts/              generate-sitemap.ts, prerender.ts
 src/
-  main.tsx            React root
-  App.tsx             shell orchestration: header, HomePage, footer, intake modal
-  pages/HomePage.tsx  homepage section composition
-  content/            typed site copy and entities (delivery modes, not rankings)
+  main.tsx            React root + BrowserRouter
+  entry-server.tsx    StaticRouter render for prerender
+  routes.tsx          public route table
+  App.tsx             shell, intake provider, header/footer/modal
+  pages/              Home, Solutions, Capabilities, Industries, Work,
+                      Research, Products, Technology, Company, Contact, NotFound
+  content/            typed site copy and entities
   components/         layout, UI, capabilities, solutions, intake
   styles/             tokens, base, layout, components, responsive layers
+  lib/seo.ts          route metadata, canonical URLs, sitemap XML
   lib/intake.ts       ProjectBrief model, validation, submitBrief()
-  vite-env.d.ts       typed import.meta.env
-  assets/             project assets
 ```
 
-`App` owns project-intake open state and focus restoration. `SiteHeader` owns mega-menu and mobile navigation. `CapabilityExplorer` owns which capability row is expanded. `ProjectIntakeModal` owns validation and submission state. Page copy lives in `src/content/`.
+`App` owns project-intake open state and focus restoration. `SiteHeader` owns mega-menu and mobile navigation. Page copy lives in `src/content/`. Canonical origin is `site.url` (`https://superscience.tech`).
 
 ## Tech stack
 
 - React 19, TypeScript 6, Vite 8
 - oxlint for linting
-- No router, state library, CSS framework or UI kit
-- Runtime dependencies: `react`, `react-dom` only
+- React Router for public routing
+- No state library, CSS framework or UI kit
+- Runtime dependencies: `react`, `react-dom`, `react-router`
 
 ## Local development
 

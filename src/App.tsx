@@ -1,10 +1,32 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
+import { useLocation } from 'react-router'
 import { AppShell } from './components/layout/AppShell.tsx'
 import { SiteFooter } from './components/layout/SiteFooter.tsx'
 import { SiteHeader } from './components/layout/SiteHeader.tsx'
+import { ProjectIntakeProvider } from './components/intake/ProjectIntakeProvider.tsx'
 import { ProjectIntakeModal } from './components/intake/ProjectIntakeModal.tsx'
-import { HomePage } from './pages/HomePage.tsx'
+import { AppRoutes } from './routes.tsx'
+
+function RouteEffects() {
+  const location = useLocation()
+  const isFirst = useRef(true)
+
+  useEffect(() => {
+    if (isFirst.current) {
+      isFirst.current = false
+      return
+    }
+    if (location.hash) {
+      document.querySelector(location.hash)?.scrollIntoView()
+      return
+    }
+    window.scrollTo(0, 0)
+    document.getElementById('main')?.focus({ preventScroll: true })
+  }, [location.pathname, location.hash])
+
+  return null
+}
 
 function App() {
   const [projectOpen, setProjectOpen] = useState(false)
@@ -22,14 +44,17 @@ function App() {
   }
 
   return (
-    <AppShell>
-      <SiteHeader onStartProject={openProject} />
-      <main id="main" tabIndex={-1}>
-        <HomePage onStartProject={openProject} />
-      </main>
-      <SiteFooter />
-      <ProjectIntakeModal open={projectOpen} onClose={handleProjectClose} />
-    </AppShell>
+    <ProjectIntakeProvider value={openProject}>
+      <AppShell>
+        <RouteEffects />
+        <SiteHeader onStartProject={openProject} />
+        <main id="main" tabIndex={-1}>
+          <AppRoutes />
+        </main>
+        <SiteFooter />
+        <ProjectIntakeModal open={projectOpen} onClose={handleProjectClose} />
+      </AppShell>
+    </ProjectIntakeProvider>
   )
 }
 

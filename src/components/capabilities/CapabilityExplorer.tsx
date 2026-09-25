@@ -4,13 +4,18 @@ import { Legend } from '../ui/Legend.tsx'
 import { SectionHeading } from '../ui/SectionHeading.tsx'
 import { CapabilityRow } from './CapabilityRow.tsx'
 
-export function CapabilityExplorer() {
+type CapabilityExplorerProps = {
+  headingLevel?: 'h1' | 'h2'
+}
+
+export function CapabilityExplorer({ headingLevel = 'h2' }: CapabilityExplorerProps) {
   const [expandedCapability, setExpandedCapability] = useState('01')
 
   return (
-    <section className="dark-band" id={capabilitySection.id}>
+    <section className="dark-band" id={headingLevel === 'h2' ? capabilitySection.id : undefined}>
       <div className="section-pad capability-explorer">
         <SectionHeading
+          headingLevel={headingLevel}
           eyebrow={capabilitySection.eyebrow}
           title={
             <>

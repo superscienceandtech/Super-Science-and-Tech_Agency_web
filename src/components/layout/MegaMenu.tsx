@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { capabilities } from '../../content/capabilities.ts'
 import { megaPanels } from '../../content/navigation.ts'
 import { solutions } from '../../content/solutions.ts'
@@ -12,8 +13,16 @@ export function MegaMenu({ panel, onNavigate }: MegaMenuProps) {
   const copy = megaPanels.find((item) => item.id === panel) ?? megaPanels[1]
   const links =
     panel === 'solutions'
-      ? solutions.slice(0, 5).map((solution) => ({ key: solution.id, label: solution.title }))
-      : capabilities.slice(0, 5).map((capability) => ({ key: capability.id, label: capability.title }))
+      ? solutions.slice(0, 5).map((solution) => ({
+          key: solution.id,
+          label: solution.title,
+          href: `/solutions/${solution.slug}`,
+        }))
+      : capabilities.slice(0, 5).map((capability) => ({
+          key: capability.id,
+          label: capability.title,
+          href: `/capabilities/${capability.slug}`,
+        }))
 
   return (
     <div
@@ -25,15 +34,19 @@ export function MegaMenu({ panel, onNavigate }: MegaMenuProps) {
     >
       <div>
         <p className="mega-kicker">{copy.kicker}</p>
-        <p className="mega-title">{copy.title}</p>
+        <p className="mega-title">
+          <Link to={copy.href} onClick={onNavigate}>
+            {copy.title}
+          </Link>
+        </p>
         <p>{copy.text}</p>
       </div>
       <div className="mega-links">
         {links.map((link) => (
-          <a key={link.key} href={copy.href} onClick={onNavigate}>
+          <Link key={link.key} to={link.href} onClick={onNavigate}>
             <span>{link.label}</span>
             <b aria-hidden="true">{'->'}</b>
-          </a>
+          </Link>
         ))}
       </div>
     </div>

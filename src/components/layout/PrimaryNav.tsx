@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import { NavLink, useLocation } from 'react-router'
 import { primaryNav } from '../../content/navigation.ts'
 import { site } from '../../content/site.ts'
 import type { MegaPanelId } from '../../content/types.ts'
@@ -25,10 +26,14 @@ export function PrimaryNav({
   solutionsTriggerRef,
   capabilitiesTriggerRef,
 }: PrimaryNavProps) {
+  const { pathname } = useLocation()
+  const solutionsCurrent = pathname === '/solutions' || pathname.startsWith('/solutions/')
+  const capabilitiesCurrent = pathname === '/capabilities' || pathname.startsWith('/capabilities/')
+
   return (
     <nav id="primary-nav" className={open ? 'primary-nav is-open' : 'primary-nav'} aria-label="Primary navigation">
       <button
-        className="nav-menu-trigger"
+        className={solutionsCurrent ? 'nav-menu-trigger is-current' : 'nav-menu-trigger'}
         type="button"
         ref={solutionsTriggerRef}
         aria-expanded={menuPanel === 'solutions'}
@@ -38,7 +43,7 @@ export function PrimaryNav({
         Solutions <span aria-hidden="true">v</span>
       </button>
       <button
-        className="nav-menu-trigger"
+        className={capabilitiesCurrent ? 'nav-menu-trigger is-current' : 'nav-menu-trigger'}
         type="button"
         ref={capabilitiesTriggerRef}
         aria-expanded={menuPanel === 'capabilities'}
@@ -51,9 +56,9 @@ export function PrimaryNav({
       <MegaMenu panel={menuPanel} onNavigate={onClose} />
 
       {primaryNav.map((link) => (
-        <a key={link.id} href={link.href} onClick={onClose}>
+        <NavLink key={link.id} to={link.href} onClick={onClose}>
           {link.label}
-        </a>
+        </NavLink>
       ))}
 
       <button className="nav-login" type="button" onClick={() => window.alert(site.clientLoginNotice)}>

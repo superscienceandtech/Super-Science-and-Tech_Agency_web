@@ -1,9 +1,11 @@
+import { Link } from 'react-router'
 import { footerColumns } from '../../content/navigation.ts'
 import { footer } from '../../content/site.ts'
+import { isInternalPath } from '../../lib/links.ts'
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer" id="contact">
+    <footer className="site-footer">
       <div className="footer-brand">
         <span className="mark" aria-hidden="true">S</span>
         <p>
@@ -16,17 +18,28 @@ export function SiteFooter() {
         {footerColumns.map((column) => (
           <div key={column.id}>
             <span>{column.title}</span>
-            {column.links.map((link) =>
-              link.id === 'top' ? (
+            {column.links.map((link) => {
+              const label =
+                link.id === 'top' ? (
+                  <>
+                    {link.label} <span aria-hidden="true">^</span>
+                  </>
+                ) : (
+                  link.label
+                )
+              if (isInternalPath(link.href)) {
+                return (
+                  <Link key={link.id} to={link.href}>
+                    {label}
+                  </Link>
+                )
+              }
+              return (
                 <a key={link.id} href={link.href}>
-                  {link.label} <span aria-hidden="true">^</span>
+                  {label}
                 </a>
-              ) : (
-                <a key={link.id} href={link.href}>
-                  {link.label}
-                </a>
-              ),
-            )}
+              )
+            })}
           </div>
         ))}
       </div>

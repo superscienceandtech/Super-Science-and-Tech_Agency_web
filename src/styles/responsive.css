@@ -119,6 +119,10 @@
     padding: 80px var(--gutter-mid);
   }
 
+  .breadcrumb {
+    padding-inline: var(--gutter-mid);
+  }
+
   .process-grid {
     grid-template-columns: repeat(2, 1fr);
     row-gap: 45px;
@@ -171,6 +175,14 @@
 @media (max-width: 600px) {
   .section-pad {
     padding: 70px var(--gutter-narrow);
+  }
+
+  .breadcrumb {
+    padding-inline: var(--gutter-narrow);
+  }
+
+  .capability-detail-links {
+    align-items: flex-start;
   }
 
   .hero-section {

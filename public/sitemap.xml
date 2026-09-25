@@ -1,4 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://superscience.tech/</loc></url>
+  <url><loc>https://superscience.tech/solutions</loc></url>
+  <url><loc>https://superscience.tech/capabilities</loc></url>
+  <url><loc>https://superscience.tech/industries</loc></url>
+  <url><loc>https://superscience.tech/work</loc></url>
+  <url><loc>https://superscience.tech/research</loc></url>
+  <url><loc>https://superscience.tech/products</loc></url>
+  <url><loc>https://superscience.tech/technology</loc></url>
+  <url><loc>https://superscience.tech/company</loc></url>
+  <url><loc>https://superscience.tech/contact</loc></url>
+  <url><loc>https://superscience.tech/solutions/ai-product-development</loc></url>
+  <url><loc>https://superscience.tech/solutions/custom-software</loc></url>
+  <url><loc>https://superscience.tech/solutions/saas-product-development</loc></url>
+  <url><loc>https://superscience.tech/solutions/ai-agent-systems</loc></url>
+  <url><loc>https://superscience.tech/solutions/rag-systems</loc></url>
+  <url><loc>https://superscience.tech/solutions/business-automation</loc></url>
+  <url><loc>https://superscience.tech/solutions/enterprise-ai-integration</loc></url>
+  <url><loc>https://superscience.tech/solutions/data-analytics</loc></url>
+  <url><loc>https://superscience.tech/solutions/cybersecurity</loc></url>
+  <url><loc>https://superscience.tech/solutions/research-prototyping</loc></url>
+  <url><loc>https://superscience.tech/capabilities/ai-data</loc></url>
+  <url><loc>https://superscience.tech/capabilities/software-engineering</loc></url>
+  <url><loc>https://superscience.tech/capabilities/cloud-infrastructure</loc></url>
+  <url><loc>https://superscience.tech/capabilities/cybersecurity</loc></url>
+  <url><loc>https://superscience.tech/capabilities/robotics-embedded</loc></url>
+  <url><loc>https://superscience.tech/capabilities/scientific-biomedical</loc></url>
+  <url><loc>https://superscience.tech/capabilities/emerging-technology</loc></url>
+  <url><loc>https://superscience.tech/capabilities/research-development</loc></url>
+  <url><loc>https://superscience.tech/capabilities/digital-products</loc></url>
 </urlset>

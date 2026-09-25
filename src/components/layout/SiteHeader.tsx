@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { Link, useLocation } from 'react-router'
 import { site } from '../../content/site.ts'
 import type { MegaPanelId } from '../../content/types.ts'
 import type { StartProjectHandler } from '../types.ts'
@@ -13,8 +14,10 @@ type SiteHeaderProps = {
 }
 
 export function SiteHeader({ onStartProject }: SiteHeaderProps) {
+  const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuPanel, setMenuPanel] = useState<MegaPanelId | null>(null)
+  const [menuPath, setMenuPath] = useState(pathname)
 
   const headerRef = useRef<HTMLElement>(null)
   const menuToggleRef = useRef<HTMLButtonElement>(null)
@@ -49,6 +52,12 @@ export function SiteHeader({ onStartProject }: SiteHeaderProps) {
     }
   }
 
+  if (menuPath !== pathname) {
+    setMenuPath(pathname)
+    setMenuOpen(false)
+    setMenuPanel(null)
+  }
+
   useEffect(() => {
     if (!menuPanel && !menuOpen) return
     const onPointerDown = (event: PointerEvent) => {
@@ -75,14 +84,14 @@ export function SiteHeader({ onStartProject }: SiteHeaderProps) {
 
   return (
     <header className="site-header" ref={headerRef} onKeyDown={handleHeaderKeyDown}>
-      <a className="wordmark" href="#top" aria-label={`${site.name} home`} onClick={closeMenus}>
+      <Link className="wordmark" to="/" aria-label={`${site.name} home`} onClick={closeMenus}>
         <span className="mark" aria-hidden="true">S</span>
         <span>
           SUPER SCIENCE
           <br />
           <b>+ TECH</b>
         </span>
-      </a>
+      </Link>
 
       <button
         className="menu-toggle"

@@ -1,24 +1,26 @@
-import { CapabilityExplorer } from '../components/capabilities/CapabilityExplorer.tsx'
-import { SolutionGrid } from '../components/solutions/SolutionGrid.tsx'
-import type { StartProjectHandler } from '../components/types.ts'
-import { Arrow } from '../components/ui/Arrow.tsx'
-import { Button } from '../components/ui/Button.tsx'
-import { Eyebrow } from '../components/ui/Eyebrow.tsx'
-import { SectionHeading } from '../components/ui/SectionHeading.tsx'
-import { TextLink } from '../components/ui/TextLink.tsx'
-import { industries, industrySection } from '../content/industries.ts'
-import { processSection, processSteps } from '../content/process.ts'
-import { productSection, productStates } from '../content/products.ts'
-import { researchBand, researchModes, researchSection } from '../content/research.ts'
-import { contactSection, hero, statement, technologySection, workSection } from '../content/site.ts'
+import { Link } from 'react-router'
+import { CapabilityExplorer } from '../../components/capabilities/CapabilityExplorer.tsx'
+import { IndustryList } from '../../components/industries/IndustryList.tsx'
+import { useStartProject } from '../../components/intake/useStartProject.ts'
+import { SolutionGrid } from '../../components/solutions/SolutionGrid.tsx'
+import { Arrow } from '../../components/ui/Arrow.tsx'
+import { Button } from '../../components/ui/Button.tsx'
+import { Eyebrow } from '../../components/ui/Eyebrow.tsx'
+import { SectionHeading } from '../../components/ui/SectionHeading.tsx'
+import { TextLink } from '../../components/ui/TextLink.tsx'
+import { industrySection } from '../../content/industries.ts'
+import { processSection, processSteps } from '../../content/process.ts'
+import { productSection, productStates } from '../../content/products.ts'
+import { researchBand, researchModes, researchSection } from '../../content/research.ts'
+import { contactSection, hero, statement, technologySection, workSection } from '../../content/site.ts'
+import { PageMeta } from '../../components/seo/PageMeta.tsx'
 
-type HomePageProps = {
-  onStartProject: StartProjectHandler
-}
+export function HomePage() {
+  const onStartProject = useStartProject()
 
-export function HomePage({ onStartProject }: HomePageProps) {
   return (
     <>
+      <PageMeta path="/" />
       <section className="hero-section section-pad">
         <div className="hero-copy">
           <Eyebrow pulse>
@@ -68,9 +70,9 @@ export function HomePage({ onStartProject }: HomePageProps) {
         <p>
           <strong>{statement.bodyLead}</strong> {statement.body}
         </p>
-        <a href={statement.href}>
+        <Link to={statement.href}>
           {statement.cta} <Arrow />
-        </a>
+        </Link>
       </section>
 
       <SolutionGrid />
@@ -192,15 +194,7 @@ export function HomePage({ onStartProject }: HomePageProps) {
             }
             lede={industrySection.lede}
           />
-          <div className="industry-list">
-            {industries.map((industry, index) => (
-              <a href="#contact" key={industry.id}>
-                <span>{String(index + 1).padStart(2, '0')}</span>
-                {industry.title}
-                <b aria-hidden="true">{'->'}</b>
-              </a>
-            ))}
-          </div>
+          <IndustryList />
         </div>
       </section>
 

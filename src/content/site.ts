@@ -18,7 +18,7 @@ export const hero = {
   lede: 'We design, build and evolve software, intelligent systems, digital products and emerging technology for teams working on what comes next.',
   primaryCta: 'Start a project',
   secondaryCta: 'Explore capabilities',
-  secondaryHref: '#capabilities',
+  secondaryHref: '/capabilities',
   diagramLabel:
     'Diagram: systems thinking at the centre, connected to four domains around it: AI and data, engineering, research and security.',
   diagramCoreKicker: '01',
@@ -34,7 +34,7 @@ export const statement = {
   bodyLead: 'Super Science and Tech',
   body: 'is the parent company. Its Technology & Engineering Agency brings multidisciplinary capability to difficult, high-context work.',
   cta: 'Understand the structure',
-  href: '#company',
+  href: '/company',
 } as const
 
 export const workSection = {
@@ -48,7 +48,7 @@ export const workSection = {
   heading: 'Technology that earns its place in the world.',
   note: 'A neutral placeholder for the first verified project record. The case-study model is ready for context, challenge, solution, technology, outcome and lessons.',
   cta: 'See our research approach',
-  href: '#research',
+  href: '/research',
 } as const
 
 export const technologySection = {
@@ -67,7 +67,7 @@ export const technologySection = {
 } as const
 
 export const contactSection = {
-  id: 'insights',
+  id: 'home-contact',
   eyebrow: '09 / Start a conversation',
   title: 'Have a difficult',
   titleAccent: 'problem to solve?',

@@ -9,7 +9,7 @@ export const researchBand = {
   moduleLabel: 'Module',
   moduleText: 'Simulation, Prediction, Planning & Evolution',
   cta: 'Explore research',
-  href: '#contact',
+  href: '/research',
 } as const
 
 export const researchSection: SectionCopy = {

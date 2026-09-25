@@ -35,9 +35,14 @@ export function CapabilityRow({ capability, expanded, onToggle }: CapabilityRowP
               <span key={item}>{item}</span>
             ))}
           </div>
-          <TextLink variant="light" href="#contact" withArrow>
-            Discuss this capability
-          </TextLink>
+          <div className="capability-detail-links">
+            <TextLink variant="light" href={`/capabilities/${capability.slug}`} withArrow>
+              View this capability
+            </TextLink>
+            <TextLink variant="light" href="/contact" withArrow>
+              Discuss this capability
+            </TextLink>
+          </div>
         </div>
       )}
     </article>

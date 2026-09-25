@@ -2,10 +2,15 @@ import { solutionSection, solutions } from '../../content/solutions.ts'
 import { SectionHeading } from '../ui/SectionHeading.tsx'
 import { SolutionCard } from './SolutionCard.tsx'
 
-export function SolutionGrid() {
+type SolutionGridProps = {
+  headingLevel?: 'h1' | 'h2'
+}
+
+export function SolutionGrid({ headingLevel = 'h2' }: SolutionGridProps) {
   return (
-    <section className="section-pad solve-section" id={solutionSection.id}>
+    <section className="section-pad solve-section" id={headingLevel === 'h2' ? solutionSection.id : undefined}>
       <SectionHeading
+        headingLevel={headingLevel}
         eyebrow={solutionSection.eyebrow}
         title={
           <>

@@ -1,4 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { Link } from 'react-router'
+import { isInternalPath } from '../../lib/links.ts'
 import { Arrow } from './Arrow.tsx'
 
 type ButtonVariant = 'primary' | 'small' | 'light'
@@ -18,7 +20,7 @@ type ButtonAsLink = Shared & {
   href: string
   type?: never
   disabled?: never
-  onClick?: never
+  onClick?: () => void
 }
 
 export type ButtonProps = ButtonAsButton | ButtonAsLink
@@ -39,9 +41,17 @@ export function Button({ children, variant = 'primary', withArrow = false, ...pr
   )
 
   if ('href' in props && props.href) {
-    const { href } = props
+    const { href, onClick } = props
+    const className = classNameFor(variant)
+    if (isInternalPath(href)) {
+      return (
+        <Link className={className} to={href} onClick={onClick}>
+          {content}
+        </Link>
+      )
+    }
     return (
-      <a className={classNameFor(variant)} href={href}>
+      <a className={className} href={href} onClick={onClick}>
         {content}
       </a>
     )

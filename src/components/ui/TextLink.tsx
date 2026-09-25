@@ -1,4 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { Link } from 'react-router'
+import { isInternalPath } from '../../lib/links.ts'
 import { Arrow } from './Arrow.tsx'
 
 type Shared = {
@@ -29,6 +31,13 @@ export function TextLink({ children, variant = 'default', withArrow = false, ...
   )
 
   if ('href' in props && props.href) {
+    if (isInternalPath(props.href)) {
+      return (
+        <Link className={className} to={props.href} onClick={props.onClick}>
+          {content}
+        </Link>
+      )
+    }
     return (
       <a className={className} href={props.href} onClick={props.onClick}>
         {content}
