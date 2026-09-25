@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { NavLink, useLocation } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
 import { primaryNav } from '../../content/navigation.ts'
 import { site } from '../../content/site.ts'
 import type { MegaPanelId } from '../../content/types.ts'
@@ -61,9 +61,9 @@ export function PrimaryNav({
         </NavLink>
       ))}
 
-      <button className="nav-login" type="button" onClick={() => window.alert(site.clientLoginNotice)}>
+      <Link className="nav-login" to="/portal/login" onClick={onClose}>
         {site.clientLoginLabel}
-      </button>
+      </Link>
       <Button variant="small" withArrow onClick={onStartProject}>
         Start a project
       </Button>

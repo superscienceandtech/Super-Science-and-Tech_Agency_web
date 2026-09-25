@@ -7,6 +7,8 @@ import { SiteHeader } from './components/layout/SiteHeader.tsx'
 import { ProjectIntakeProvider } from './components/intake/ProjectIntakeProvider.tsx'
 import { ProjectIntakeModal } from './components/intake/ProjectIntakeModal.tsx'
 import { ErrorBoundary } from './components/system/ErrorBoundary.tsx'
+import { isPortalPath } from './portal/auth/paths.ts'
+import { PortalApp } from './portal/PortalApp.tsx'
 import { AppRoutes } from './routes.tsx'
 
 function RouteEffects() {
@@ -43,6 +45,15 @@ function App() {
     setProjectOpen(false)
     projectOpenerRef.current?.focus()
     projectOpenerRef.current = null
+  }
+
+  if (isPortalPath(pathname)) {
+    return (
+      <>
+        <RouteEffects />
+        <PortalApp />
+      </>
+    )
   }
 
   return (

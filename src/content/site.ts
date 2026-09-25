@@ -6,7 +6,6 @@ export const site = {
   url: 'https://superscience.tech',
   description: 'Technology, AI and engineering for complex problems.',
   clientLoginLabel: 'Client login',
-  clientLoginNotice: 'Client portal access will be available here.',
 } as const
 
 export const hero = {

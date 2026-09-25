@@ -20,8 +20,15 @@ const previewHeaders = {
     "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:3001 http://localhost:3001; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
 }
 
+const apiProxy = {
+  '/api': {
+    target: 'http://127.0.0.1:3001',
+    changeOrigin: false,
+  },
+}
+
 export default defineConfig({
   plugins: [react()],
-  server: { headers: securityHeaders },
-  preview: { headers: previewHeaders },
+  server: { headers: securityHeaders, proxy: apiProxy },
+  preview: { headers: previewHeaders, proxy: apiProxy },
 })

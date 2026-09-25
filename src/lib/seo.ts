@@ -161,6 +161,19 @@ export function getMetadataForPath(path: string): PageMetadata {
     }
   }
 
+  if (normalized === '/portal' || normalized.startsWith('/portal/')) {
+    const title =
+      normalized === '/portal/login'
+        ? `Client portal login | ${SITE_NAME}`
+        : `Client portal | ${SITE_NAME}`
+    return {
+      title,
+      description: 'Private client workspace for Super Science and Tech project information.',
+      path: normalized,
+      robots: 'noindex,follow',
+    }
+  }
+
   return getNotFoundMetadata(normalized)
 }
 
