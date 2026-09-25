@@ -26,6 +26,9 @@ Public routes:
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/logout`
 - `GET /api/v1/auth/me` (401 without a session)
+- `POST /api/v1/client/auth/login`
+- `POST /api/v1/client/auth/logout`
+- `GET /api/v1/client/auth/me` (401 without a client session)
 
 See [authentication.md](authentication.md).
 

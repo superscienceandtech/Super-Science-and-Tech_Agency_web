@@ -75,7 +75,13 @@ Base: `/api/v1`
 | POST | `/api/v1/project-inquiries` | Public intake |
 | POST | `/api/v1/auth/login` | Public. Sets HttpOnly session cookie. |
 | POST | `/api/v1/auth/logout` | Public. Revokes session if present. |
-| GET | `/api/v1/auth/me` | Session required |
+| GET | `/api/v1/auth/me` | Staff session required |
+| POST | `/api/v1/client/auth/login` | Public client login. Separate cookie. |
+| POST | `/api/v1/client/auth/logout` | Revokes the client session only |
+| GET | `/api/v1/client/auth/me` | Client session required |
+| POST | `/api/v1/client/auth/organization` | Select active client organization |
+| GET | `/api/v1/client/profile` | `portal.profile.read` |
+| GET | `/api/v1/client/organizations` | `portal.organizations.read` |
 | GET | `/api/v1/staff/users` | `staff.users.read` |
 | GET | `/api/v1/staff/users/:id` | `staff.users.read` |
 | PATCH | `/api/v1/staff/users/:id/status` | `staff.users.manage` |
@@ -125,6 +131,7 @@ npm run db:migrate
 npm run staff:create -- --email you@example.com --password 'a-long-passphrase' --name 'Your Name'
 npm run staff:assign-role -- --email you@example.com --role ADMIN
 npm run staff:remove-role -- --email you@example.com --role SALES
+npm run client:create -- --email client@example.com --password 'a-long-passphrase' --name 'Client Name' --organization-slug org-a --role CLIENT_VIEWER
 npm run dev:api
 ```
 

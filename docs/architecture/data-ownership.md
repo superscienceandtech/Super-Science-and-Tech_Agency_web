@@ -167,7 +167,7 @@ Migration `004_crm_ownership.sql` adds nullable `organization_id` columns. Exist
 
 ## Future Client Portal path
 
-Client users should become members of one organization (or a narrower client account inside it) and receive namespaced permissions such as `portal.projects.read`. Do not reuse staff cookies. Do not treat `/auth/me` organization metadata as a grant. Future Projects, Files, Contracts, Proposals, Invoices, and Support rows should carry `organization_id` or inherit it from a parent that already has one.
+P6 adds `client_users` and `client_user_organizations`. That membership is separate from `staff_user_organizations`. Client users should receive namespaced permissions such as `portal.projects.read` for future portal resources. Do not reuse staff cookies. Do not treat `/auth/me` or `/client/auth/me` organization metadata as a grant. Future Projects, Files, Contracts, Proposals, Invoices, and Support rows should carry `organization_id` or inherit it from a parent that already has one. See [client-identity.md](client-identity.md).
 
 ## Not in this phase
 

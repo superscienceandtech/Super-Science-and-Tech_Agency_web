@@ -195,6 +195,7 @@ Limits are in-process memory only.
 | `AUTH_SESSION_SECRET` | Required. ≥32 characters. HMAC key for session token hashing. Unique per environment. |
 | `AUTH_SESSION_TTL_SECONDS` | Absolute session lifetime. Default `43200`. |
 | `AUTH_COOKIE_NAME` | Default `sst_staff_session`. |
+| `AUTH_CLIENT_COOKIE_NAME` | Default `sst_client_session`. Must differ from the staff cookie. |
 | `AUTH_COOKIE_SECURE` | Default true in production, false otherwise. Production must be true. |
 | `AUTH_COOKIE_SAMESITE` | `Lax` (default), `Strict`, or `None`. |
 | `STAFF_ROUTES_ENABLED` | Still defaults off in production. When on, routes require authentication. |

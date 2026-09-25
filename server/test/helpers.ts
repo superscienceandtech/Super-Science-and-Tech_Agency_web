@@ -3,6 +3,8 @@ import { createStaffUser } from '../src/auth/authService.ts'
 import { assignStaffRole } from '../src/auth/authorization.ts'
 import type { RoleKey } from '../src/auth/roles.ts'
 import { findStaffUserByEmail } from '../src/auth/staffUserRepository.ts'
+import { createClientUser } from '../src/client/clientAuthService.ts'
+import type { ClientRoleKey } from '../src/client/roles.ts'
 import { loadConfig } from '../src/config/env.ts'
 import { createApp } from '../src/app.ts'
 import { createPool, type Pool } from '../src/db/pool.ts'
@@ -16,6 +18,8 @@ export { testDatabaseUrl }
 export const TEST_STAFF_EMAIL = 'staff@example.com'
 export const TEST_STAFF_PASSWORD = 'test-staff-passphrase'
 export const TEST_SESSION_SECRET = 'test-session-secret-not-for-production-use'
+export const TEST_CLIENT_PASSWORD = 'test-client-passphrase'
+export const TEST_CLIENT_COOKIE_NAME = 'sst_client_session'
 
 const defaultCookies = new WeakMap<Express, string>()
 
@@ -74,6 +78,26 @@ export async function authenticateTestStaff(
   })
   if (response.status !== 200) throw new Error(`Test login failed with ${response.status}`)
   return cookieFrom(response.headers) ?? ''
+}
+
+export async function createClientWithMembership(
+  pool: Pool,
+  env: ReturnType<typeof loadConfig>,
+  input: {
+    email: string
+    password: string
+    name: string
+    organizationId: string
+    role: ClientRoleKey
+  },
+) {
+  return createClientUser(pool, env, {
+    email: input.email,
+    password: input.password,
+    name: input.name,
+    organizationId: input.organizationId,
+    roleKey: input.role,
+  })
 }
 
 export async function createStaffWithRole(

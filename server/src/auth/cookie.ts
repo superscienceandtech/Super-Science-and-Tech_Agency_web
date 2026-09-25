@@ -41,6 +41,22 @@ export function clearSessionCookie(env: AppEnv) {
   })
 }
 
+export function serializeClientSessionCookie(env: AppEnv, token: string) {
+  return buildCookie(env.AUTH_CLIENT_COOKIE_NAME, token, {
+    maxAge: env.AUTH_SESSION_TTL_SECONDS,
+    secure: env.AUTH_COOKIE_SECURE,
+    sameSite: env.AUTH_COOKIE_SAMESITE,
+  })
+}
+
+export function clearClientSessionCookie(env: AppEnv) {
+  return buildCookie(env.AUTH_CLIENT_COOKIE_NAME, '', {
+    maxAge: 0,
+    secure: env.AUTH_COOKIE_SECURE,
+    sameSite: env.AUTH_COOKIE_SAMESITE,
+  })
+}
+
 function buildCookie(
   name: string,
   value: string,

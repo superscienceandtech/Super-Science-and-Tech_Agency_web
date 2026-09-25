@@ -29,6 +29,7 @@ const EnvSchema = z.object({
   AUTH_SESSION_SECRET: z.string().optional(),
   AUTH_SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(43_200),
   AUTH_COOKIE_NAME: z.string().min(1).default('sst_staff_session'),
+  AUTH_CLIENT_COOKIE_NAME: z.string().min(1).default('sst_client_session'),
   AUTH_COOKIE_SECURE: booleanFlag,
   AUTH_COOKIE_SAMESITE: z.enum(['Lax', 'Strict', 'None']).default('Lax'),
 })
@@ -58,6 +59,7 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
     AUTH_SESSION_SECRET: overrides.AUTH_SESSION_SECRET ?? process.env.AUTH_SESSION_SECRET,
     AUTH_SESSION_TTL_SECONDS: overrides.AUTH_SESSION_TTL_SECONDS ?? process.env.AUTH_SESSION_TTL_SECONDS,
     AUTH_COOKIE_NAME: overrides.AUTH_COOKIE_NAME ?? process.env.AUTH_COOKIE_NAME,
+    AUTH_CLIENT_COOKIE_NAME: overrides.AUTH_CLIENT_COOKIE_NAME ?? process.env.AUTH_CLIENT_COOKIE_NAME,
     AUTH_COOKIE_SECURE: overrides.AUTH_COOKIE_SECURE ?? process.env.AUTH_COOKIE_SECURE,
     AUTH_COOKIE_SAMESITE: overrides.AUTH_COOKIE_SAMESITE ?? process.env.AUTH_COOKIE_SAMESITE,
   })
@@ -101,6 +103,10 @@ export function loadConfig(overrides: Partial<Record<keyof z.input<typeof EnvSch
 
   if (parsed.data.AUTH_COOKIE_SAMESITE === 'None' && !cookieSecure) {
     throw new Error('Invalid environment configuration. SameSite=None requires AUTH_COOKIE_SECURE=true.')
+  }
+
+  if (parsed.data.AUTH_CLIENT_COOKIE_NAME === parsed.data.AUTH_COOKIE_NAME) {
+    throw new Error('Invalid environment configuration. AUTH_CLIENT_COOKIE_NAME must differ from AUTH_COOKIE_NAME.')
   }
 
   return {

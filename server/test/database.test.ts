@@ -27,6 +27,12 @@ test('migrations create the expected tables and constraints', async () => {
     'staff_user_roles',
     'organizations',
     'staff_user_organizations',
+    'client_users',
+    'client_sessions',
+    'client_roles',
+    'client_permissions',
+    'client_role_permissions',
+    'client_user_organizations',
   ]) {
     assert.ok(names.includes(table), `missing table ${table}`)
   }
@@ -46,6 +52,10 @@ test('migrations create the expected tables and constraints', async () => {
   assert.ok(indexNames.includes('staff_sessions_token_hash_key'))
   assert.ok(indexNames.includes('roles_key_key'))
   assert.ok(indexNames.includes('permissions_key_key'))
+  assert.ok(indexNames.includes('client_users_email_key'))
+  assert.ok(indexNames.includes('client_sessions_token_hash_key'))
+  assert.ok(indexNames.includes('client_roles_key_key'))
+  assert.ok(indexNames.includes('client_permissions_key_key'))
 })
 
 test('RBAC seed is deterministic and unique', async () => {
@@ -56,6 +66,15 @@ test('RBAC seed is deterministic and unique', async () => {
   )
   const permissions = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM permissions')
   assert.equal(permissions.rows[0].count, '11')
+  const clientRoles = await ctx.pool.query<{ key: string }>('SELECT key FROM client_roles ORDER BY key')
+  assert.deepEqual(
+    clientRoles.rows.map((row) => row.key),
+    ['CLIENT_ADMIN', 'CLIENT_MEMBER', 'CLIENT_VIEWER'],
+  )
+  const clientPermissions = await ctx.pool.query<{ count: string }>(
+    'SELECT count(*)::text AS count FROM client_permissions',
+  )
+  assert.equal(clientPermissions.rows[0].count, '2')
   await assert.rejects(
     () => ctx.pool.query(`INSERT INTO roles (id, key, name, description) VALUES (gen_random_uuid(), 'ADMIN', 'X', 'Y')`),
     /roles_key_key|unique/i,
@@ -140,7 +159,7 @@ test('organization slug and membership uniqueness are enforced', async () => {
   )
 })
 
-test('004 preserves existing P5D CRM rows without inventing organizations', async () => {
+test('004 and 005 preserve existing CRM rows without inventing clients', async () => {
   const { readFileSync } = await import('node:fs')
   const { resolve } = await import('node:path')
   const dir = resolve(import.meta.dirname, '../../database/migrations')
@@ -165,7 +184,13 @@ test('004 preserves existing P5D CRM rows without inventing organizations', asyn
      RETURNING id`,
     [company.rows[0].id, contact.rows[0].id],
   )
+  const staffBefore = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM staff_users')
   await ctx.pool.query(readFileSync(resolve(dir, '004_crm_ownership.sql'), 'utf8'))
+  await ctx.pool.query(readFileSync(resolve(dir, '005_client_identity.sql'), 'utf8'))
+  const staffAfter = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM staff_users')
+  assert.equal(staffAfter.rows[0].count, staffBefore.rows[0].count)
+  const clients = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM client_users')
+  assert.equal(clients.rows[0].count, '0')
   const rows = await ctx.pool.query<{ organization_id: string | null }>(
     `SELECT organization_id FROM companies WHERE id = $1
      UNION ALL SELECT organization_id FROM contacts WHERE id = $2

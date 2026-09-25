@@ -8,9 +8,13 @@ import { contactController } from '../controllers/contactController.ts'
 import { healthController } from '../controllers/healthController.ts'
 import { inquiryController } from '../controllers/inquiryController.ts'
 import { leadController } from '../controllers/leadController.ts'
+import { clientAuthController } from '../controllers/clientAuthController.ts'
 import { organizationController } from '../controllers/organizationController.ts'
 import { staffController } from '../controllers/staffController.ts'
 import { requireTrustedMutation } from '../auth/csrf.ts'
+import { createClientLoginRateLimiter } from '../client/loginRateLimit.ts'
+import { requireClientAuth } from '../client/requireClientAuth.ts'
+import { requireClientPermission } from '../client/requireClientPermission.ts'
 import { createLoginRateLimiter } from '../auth/loginRateLimit.ts'
 import { requirePermission } from '../auth/authorization.ts'
 import { requireStaffAuth } from '../auth/requireStaffAuth.ts'
@@ -32,7 +36,9 @@ export function createV1Router(
   const activities = activityController(pool)
   const staff = staffController(pool)
   const organizations = organizationController(pool)
+  const clientAuth = clientAuthController(pool, env)
   const csrf = requireTrustedMutation(env)
+  const clientAuthRequired = requireClientAuth(pool, env)
 
   router.get('/health', asyncHandler(healthController(pool)))
   router.post(
@@ -53,6 +59,37 @@ export function createV1Router(
   )
   router.post('/auth/logout', csrf, asyncHandler(auth.logout))
   router.get('/auth/me', asyncHandler(auth.me))
+
+  router.post(
+    '/client/auth/login',
+    csrf,
+    createClientLoginRateLimiter({
+      windowMs: 15 * 60 * 1000,
+      maxPerIp: options.loginRateMax,
+      maxPerEmail: options.loginRateMax,
+    }),
+    asyncHandler(clientAuth.login),
+  )
+  router.post('/client/auth/logout', csrf, asyncHandler(clientAuth.logout))
+  router.get('/client/auth/me', asyncHandler(clientAuth.me))
+  router.post(
+    '/client/auth/organization',
+    clientAuthRequired,
+    csrf,
+    asyncHandler(clientAuth.selectOrganization),
+  )
+  router.get(
+    '/client/profile',
+    clientAuthRequired,
+    requireClientPermission('portal.profile.read'),
+    asyncHandler(clientAuth.profile),
+  )
+  router.get(
+    '/client/organizations',
+    clientAuthRequired,
+    requireClientPermission('portal.organizations.read'),
+    asyncHandler(clientAuth.listOrganizations),
+  )
 
   const staffAuth = requireStaffAuth(pool, env)
   router.use(staffGuard(options.staffRoutesEnabled))

@@ -13,5 +13,18 @@ declare namespace Express {
       roles: Array<'ADMIN' | 'MANAGER' | 'SALES' | 'STAFF' | 'VIEWER'>
       permissions: string[]
     }
+    client?: {
+      id: string
+      email: string
+      name: string
+      status: 'ACTIVE' | 'DISABLED'
+    }
+    clientSessionId?: string
+    clientOrganizationIds?: string[]
+    clientActiveOrganizationId?: string | null
+    clientGrants?: {
+      roles: Array<'CLIENT_ADMIN' | 'CLIENT_MEMBER' | 'CLIENT_VIEWER'>
+      permissions: string[]
+    }
   }
 }
