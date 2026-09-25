@@ -3,6 +3,7 @@ import type { AppEnv } from '../config/env.ts'
 import type { Pool } from '../db/pool.ts'
 import { authenticateStaffToken, loginStaff, logoutStaff } from '../auth/authService.ts'
 import { resolveStaffGrants } from '../auth/authorization.ts'
+import { listMembershipOrganizations } from '../services/organizationService.ts'
 import { clearSessionCookie, readSessionToken, serializeSessionCookie } from '../auth/cookie.ts'
 import { loginSchema } from '../auth/validation.ts'
 import { toStaffPublic } from '../auth/domain.ts'
@@ -26,11 +27,17 @@ export function authController(pool: Pool, env: AppEnv) {
       const token = readSessionToken(req.headers.cookie, env.AUTH_COOKIE_NAME)
       const { user } = await authenticateStaffToken(pool, env, token)
       const grants = await resolveStaffGrants(pool, user.id)
+      const organizations = await listMembershipOrganizations(pool, user.id)
       res.json({
         data: {
           ...toStaffPublic(user),
           roles: grants.roles,
           permissions: grants.permissions,
+          organizations: organizations.map((organization) => ({
+            id: organization.id,
+            name: organization.name,
+            slug: organization.slug,
+          })),
         },
       })
     },

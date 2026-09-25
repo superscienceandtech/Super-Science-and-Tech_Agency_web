@@ -35,7 +35,7 @@ P5A is production security hardening of the public site and Lead & CRM foundatio
 | **Attack vector** | Binding the API to a public interface; reverse-proxying `/api/v1` wholesale; stolen staff password or session cookie |
 | **Mitigation** | Default bind `127.0.0.1`. Production default `STAFF_ROUTES_ENABLED=false`. Production refuses staff routes unless the API host is loopback. Disabled staff routes return 404. Enabled staff routes require an active session. See [staff-api.md](staff-api.md) and [authentication.md](authentication.md). |
 | **Current status** | Partially mitigated |
-| **Remaining risk** | Authorized staff can still read every CRM record (no per-record ownership). Session cookies are still valuable if stolen. See [authorization.md](authorization.md). |
+| **Remaining risk** | Stolen staff sessions remain valuable within that user's permissions and organization memberships. Unassigned intake rows are visible to any staff member who has the matching CRM permission. See [authorization.md](authorization.md) and [data-ownership.md](../architecture/data-ownership.md). |
 
 ## 4. PostgreSQL
 

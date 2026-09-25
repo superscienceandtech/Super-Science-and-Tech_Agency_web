@@ -25,6 +25,8 @@ test('migrations create the expected tables and constraints', async () => {
     'permissions',
     'role_permissions',
     'staff_user_roles',
+    'organizations',
+    'staff_user_organizations',
   ]) {
     assert.ok(names.includes(table), `missing table ${table}`)
   }
@@ -34,7 +36,12 @@ test('migrations create the expected tables and constraints', async () => {
   )
   const indexNames = indexes.rows.map((row) => row.indexname)
   assert.ok(indexNames.includes('leads_status_idx'))
-  assert.ok(indexNames.includes('contacts_email_key'))
+  assert.ok(indexNames.includes('contacts_email_org_key'))
+  assert.ok(indexNames.includes('contacts_email_unassigned_key'))
+  assert.ok(indexNames.includes('companies_organization_id_idx'))
+  assert.ok(indexNames.includes('contacts_organization_id_idx'))
+  assert.ok(indexNames.includes('leads_organization_id_idx'))
+  assert.ok(indexNames.includes('staff_user_organizations_organization_id_idx'))
   assert.ok(indexNames.includes('staff_users_email_key'))
   assert.ok(indexNames.includes('staff_sessions_token_hash_key'))
   assert.ok(indexNames.includes('roles_key_key'))
@@ -104,4 +111,69 @@ test('lead status constraint rejects an unknown status', async () => {
       ),
     /leads_status_check/,
   )
+})
+
+test('organization slug and membership uniqueness are enforced', async () => {
+  const organization = await ctx.pool.query<{ id: string }>(
+    `INSERT INTO organizations (name, slug, status) VALUES ('Unique Org', 'unique-org', 'ACTIVE') RETURNING id`,
+  )
+  await assert.rejects(
+    () => ctx.pool.query(`INSERT INTO organizations (name, slug, status) VALUES ('Other', 'unique-org', 'ACTIVE')`),
+    /organizations_slug_key|unique/i,
+  )
+  const user = await ctx.pool.query<{ id: string }>(
+    `INSERT INTO staff_users (email, password_hash, display_name, status)
+     VALUES ('org-member@example.com', '$argon2id$v=19$m=4096,t=1,p=1$not-a-real-hash', 'Member', 'ACTIVE')
+     RETURNING id`,
+  )
+  await ctx.pool.query(
+    `INSERT INTO staff_user_organizations (staff_user_id, organization_id) VALUES ($1, $2)`,
+    [user.rows[0].id, organization.rows[0].id],
+  )
+  await assert.rejects(
+    () =>
+      ctx.pool.query(`INSERT INTO staff_user_organizations (staff_user_id, organization_id) VALUES ($1, $2)`, [
+        user.rows[0].id,
+        organization.rows[0].id,
+      ]),
+    /staff_user_organizations_pkey|unique/i,
+  )
+})
+
+test('004 preserves existing P5D CRM rows without inventing organizations', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { resolve } = await import('node:path')
+  const dir = resolve(import.meta.dirname, '../../database/migrations')
+  await ctx.pool.query(`
+    DROP SCHEMA public CASCADE;
+    CREATE SCHEMA public;
+    GRANT ALL ON SCHEMA public TO CURRENT_USER;
+    GRANT ALL ON SCHEMA public TO public;
+  `)
+  for (const file of ['001_init.sql', '002_staff_auth.sql', '003_staff_rbac.sql']) {
+    await ctx.pool.query(readFileSync(resolve(dir, file), 'utf8'))
+  }
+  const company = await ctx.pool.query<{ id: string }>(`INSERT INTO companies (name) VALUES ('Legacy Co') RETURNING id`)
+  const contact = await ctx.pool.query<{ id: string }>(
+    `INSERT INTO contacts (first_name, last_name, email, company_id)
+     VALUES ('Legacy', 'Person', 'legacy@example.com', $1) RETURNING id`,
+    [company.rows[0].id],
+  )
+  const lead = await ctx.pool.query<{ id: string }>(
+    `INSERT INTO leads (status, source, name, email, summary, company_id, contact_id)
+     VALUES ('NEW', 'website', 'Legacy Person', 'legacy@example.com', 'Existing intake', $1, $2)
+     RETURNING id`,
+    [company.rows[0].id, contact.rows[0].id],
+  )
+  await ctx.pool.query(readFileSync(resolve(dir, '004_crm_ownership.sql'), 'utf8'))
+  const rows = await ctx.pool.query<{ organization_id: string | null }>(
+    `SELECT organization_id FROM companies WHERE id = $1
+     UNION ALL SELECT organization_id FROM contacts WHERE id = $2
+     UNION ALL SELECT organization_id FROM leads WHERE id = $3`,
+    [company.rows[0].id, contact.rows[0].id, lead.rows[0].id],
+  )
+  assert.equal(rows.rows.length, 3)
+  for (const row of rows.rows) assert.equal(row.organization_id, null)
+  const organizations = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM organizations')
+  assert.equal(organizations.rows[0].count, '0')
 })

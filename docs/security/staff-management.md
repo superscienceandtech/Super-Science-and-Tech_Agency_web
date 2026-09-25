@@ -37,6 +37,10 @@ All of these sit behind `STAFF_ROUTES_ENABLED` and `requireStaffAuth`.
 | PATCH | `/api/v1/staff/users/:id/status` | `staff.users.manage` |
 | POST | `/api/v1/staff/role-assignments` | `staff.users.manage` |
 | DELETE | `/api/v1/staff/users/:id/roles/:roleKey` | `staff.users.manage` |
+| GET | `/api/v1/organizations` | `staff.users.manage` |
+| POST | `/api/v1/organizations` | `staff.users.manage` |
+| POST | `/api/v1/staff/users/:id/organizations` | `staff.users.manage` |
+| DELETE | `/api/v1/staff/users/:id/organizations/:organizationId` | `staff.users.manage` |
 
 List query: `page` (default 1), `limit` (default 20, max 100). Response:
 
@@ -107,6 +111,9 @@ Structured logs only (not an immutable audit store):
 | `STAFF_DISABLED` | Account disabled |
 | `STAFF_ENABLED` | Account re-enabled |
 | `AUTHORIZATION_DENIED` | Missing permission |
+| `ORGANIZATION_CREATED` | Organization created |
+| `STAFF_ORGANIZATION_ASSIGNED` | Staff membership added |
+| `STAFF_ORGANIZATION_REMOVED` | Staff membership removed |
 
 Fields: `requestId`, `staffUserId`, `actorStaffUserId`, `roleKey` as relevant. Never passwords, tokens, or hashes.
 

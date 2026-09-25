@@ -22,14 +22,16 @@ Staff CRM routes exist so the domain can be exercised. They require staff authen
 
 | Entity | Purpose |
 | --- | --- |
+| `Organization` | Tenant boundary. See [data-ownership.md](../architecture/data-ownership.md). |
 | `ProjectInquiry` | Immutable-enough record of a website intake. Always stored first. |
 | `Lead` | Qualification object. Created or reused from an inquiry. |
-| `Company` | Organization, created when an inquiry includes a company name. |
-| `Contact` | Person. Matched by email. |
-| `Activity` | NOTE, EMAIL, CALL, MEETING, STATUS_CHANGE on a lead. |
+| `Company` | CRM account. Not the tenant. Created when an inquiry includes a company name. |
+| `Contact` | Person. Matched by email within the same ownership scope. |
+| `Activity` | NOTE, EMAIL, CALL, MEETING, STATUS_CHANGE on a lead. Inherits the lead's organization. |
 | `StaffUser` | Internal operator. Email + Argon2id hash. Status `ACTIVE` or `DISABLED`. |
 | `StaffSession` | Server-side session. Stores HMAC of the cookie token, expiry, and revocation. |
 | `Role` / `Permission` | System RBAC. Assigned through `staff_user_roles`. |
+| `staff_user_organizations` | Staff-to-organization membership. Separate from RBAC. |
 
 ## Identifiers and time
 
@@ -39,9 +41,9 @@ Staff CRM routes exist so the domain can be exercised. They require staff authen
 
 ## Contact email uniqueness
 
-`contacts.email` is globally unique in P4. The same person is one contact; a later inquiry can move `company_id`. A future multi-tenant or multi-org model may change this to a scoped uniqueness rule. Do not assume this decision is final.
+Contact email is unique per organization, plus once in the unassigned intake pool (`organization_id IS NULL`). Public intake only matches unassigned contacts. The same email may exist in two tenants.
 
-`owner_id` on leads is still a nullable UUID. It is not wired to `staff_users` in this phase. Roles and ownership authorization are later work.
+`owner_id` on leads is still a nullable UUID. It is not a tenant boundary and is not a foreign key to `staff_users`.
 
 ## Lead lifecycle
 
@@ -79,7 +81,11 @@ Base: `/api/v1`
 | PATCH | `/api/v1/staff/users/:id/status` | `staff.users.manage` |
 | DELETE | `/api/v1/staff/users/:id/roles/:roleKey` | `staff.users.manage` |
 | POST | `/api/v1/staff/role-assignments` | `staff.users.manage` |
-| GET | `/api/v1/leads` | Authenticated + `crm.leads.read` |
+| GET | `/api/v1/organizations` | `staff.users.manage` |
+| POST | `/api/v1/organizations` | `staff.users.manage` |
+| POST | `/api/v1/staff/users/:id/organizations` | `staff.users.manage` |
+| DELETE | `/api/v1/staff/users/:id/organizations/:organizationId` | `staff.users.manage` |
+| GET | `/api/v1/leads` | Authenticated + `crm.leads.read` + organization scope |
 | GET | `/api/v1/leads/:id` | `crm.leads.read` |
 | POST | `/api/v1/leads` | `crm.leads.create` |
 | PATCH | `/api/v1/leads/:id` | `crm.leads.update` |

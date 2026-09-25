@@ -3,6 +3,7 @@ import type { AppEnv } from '../config/env.ts'
 import type { Pool } from '../db/pool.ts'
 import { unauthorizedError } from '../validation/errors.ts'
 import { authenticateStaffToken } from './authService.ts'
+import { loadStaffOrganizationIds } from './crmScope.ts'
 import { readSessionToken } from './cookie.ts'
 
 export function requireStaffAuth(pool: Pool, env: AppEnv) {
@@ -12,6 +13,7 @@ export function requireStaffAuth(pool: Pool, env: AppEnv) {
       const { user, session } = await authenticateStaffToken(pool, env, token)
       req.staff = { id: user.id, email: user.email, displayName: user.displayName, status: user.status }
       req.staffSessionId = session.id
+      req.staffOrganizationIds = await loadStaffOrganizationIds(pool, user.id)
       next()
     } catch (error) {
       next(error instanceof Error ? error : unauthorizedError())

@@ -1,9 +1,30 @@
-import type { Activity, ActivityType, Company, Contact, Lead, LeadSource, LeadStatus, ProjectInquiry } from '../domain/types.ts'
+import type {
+  Activity,
+  ActivityType,
+  Company,
+  Contact,
+  Lead,
+  LeadSource,
+  LeadStatus,
+  Organization,
+  OrganizationStatus,
+  ProjectInquiry,
+} from '../domain/types.ts'
+
+type OrganizationRow = {
+  id: string
+  created_at: Date
+  updated_at: Date
+  name: string
+  slug: string
+  status: OrganizationStatus
+}
 
 type CompanyRow = {
   id: string
   created_at: Date
   updated_at: Date
+  organization_id: string | null
   name: string
   website: string | null
   industry: string | null
@@ -20,6 +41,7 @@ type ContactRow = {
   last_name: string
   email: string
   phone: string | null
+  organization_id: string | null
   company_id: string | null
   job_title: string | null
   notes: string | null
@@ -34,6 +56,7 @@ type LeadRow = {
   name: string
   email: string
   phone: string | null
+  organization_id: string | null
   company_id: string | null
   contact_id: string | null
   service_interest: string | null
@@ -67,6 +90,7 @@ type InquiryRow = {
   contact_id: string | null
   company_id: string | null
   lead_id: string | null
+  organization_id: string | null
 }
 
 type ActivityRow = {
@@ -80,11 +104,23 @@ type ActivityRow = {
 
 const iso = (value: Date) => value.toISOString()
 
+export function mapOrganization(row: OrganizationRow): Organization {
+  return {
+    id: row.id,
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+    name: row.name,
+    slug: row.slug,
+    status: row.status,
+  }
+}
+
 export function mapCompany(row: CompanyRow): Company {
   return {
     id: row.id,
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
+    organizationId: row.organization_id,
     name: row.name,
     website: row.website,
     industry: row.industry,
@@ -99,6 +135,7 @@ export function mapContact(row: ContactRow): Contact {
     id: row.id,
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
+    organizationId: row.organization_id,
     firstName: row.first_name,
     lastName: row.last_name,
     email: row.email,
@@ -114,6 +151,7 @@ export function mapLead(row: LeadRow): Lead {
     id: row.id,
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
+    organizationId: row.organization_id,
     status: row.status,
     source: row.source,
     name: row.name,
@@ -154,6 +192,7 @@ export function mapInquiry(row: InquiryRow): ProjectInquiry {
     contactId: row.contact_id,
     companyId: row.company_id,
     leadId: row.lead_id,
+    organizationId: row.organization_id,
   }
 }
 

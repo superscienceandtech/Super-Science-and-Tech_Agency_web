@@ -8,6 +8,7 @@ import { contactController } from '../controllers/contactController.ts'
 import { healthController } from '../controllers/healthController.ts'
 import { inquiryController } from '../controllers/inquiryController.ts'
 import { leadController } from '../controllers/leadController.ts'
+import { organizationController } from '../controllers/organizationController.ts'
 import { staffController } from '../controllers/staffController.ts'
 import { requireTrustedMutation } from '../auth/csrf.ts'
 import { createLoginRateLimiter } from '../auth/loginRateLimit.ts'
@@ -30,6 +31,7 @@ export function createV1Router(
   const contacts = contactController(pool)
   const activities = activityController(pool)
   const staff = staffController(pool)
+  const organizations = organizationController(pool)
   const csrf = requireTrustedMutation(env)
 
   router.get('/health', asyncHandler(healthController(pool)))
@@ -115,6 +117,33 @@ export function createV1Router(
     requirePermission(pool, 'staff.users.manage'),
     csrf,
     asyncHandler(staff.assignRole),
+  )
+  router.get(
+    '/organizations',
+    staffAuth,
+    requirePermission(pool, 'staff.users.manage'),
+    asyncHandler(organizations.list),
+  )
+  router.post(
+    '/organizations',
+    staffAuth,
+    requirePermission(pool, 'staff.users.manage'),
+    csrf,
+    asyncHandler(organizations.create),
+  )
+  router.post(
+    '/staff/users/:id/organizations',
+    staffAuth,
+    requirePermission(pool, 'staff.users.manage'),
+    csrf,
+    asyncHandler(organizations.assignMember),
+  )
+  router.delete(
+    '/staff/users/:id/organizations/:organizationId',
+    staffAuth,
+    requirePermission(pool, 'staff.users.manage'),
+    csrf,
+    asyncHandler(organizations.removeMember),
   )
   return router
 }

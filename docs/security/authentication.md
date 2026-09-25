@@ -156,7 +156,7 @@ A synchronizer CSRF token is not issued yet because there is no staff browser UI
 | --- | --- | --- | --- |
 | POST | `/api/v1/auth/login` | public | Sets cookie. Generic errors. Rate limited. |
 | POST | `/api/v1/auth/logout` | public | Revokes session if present. Always 204. |
-| GET | `/api/v1/auth/me` | session | Safe user: `id`, `email`, `displayName`, `status`. |
+| GET | `/api/v1/auth/me` | session | Safe user: `id`, `email`, `displayName`, `status`, plus roles, permissions, and organization `{ id, name, slug }` memberships. |
 | GET | `/health`, `/api/v1/health` | public | |
 | POST | `/api/v1/project-inquiries` | public | Unchanged. |
 | Staff CRM routes | `/api/v1/leads` etc. | staff session | Also still gated by `STAFF_ROUTES_ENABLED`. |

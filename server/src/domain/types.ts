@@ -31,10 +31,22 @@ export const PROJECT_TYPES = [
 
 export type ProjectType = (typeof PROJECT_TYPES)[number]
 
+export type OrganizationStatus = 'ACTIVE' | 'DISABLED'
+
+export type Organization = {
+  id: string
+  createdAt: string
+  updatedAt: string
+  name: string
+  slug: string
+  status: OrganizationStatus
+}
+
 export type Company = {
   id: string
   createdAt: string
   updatedAt: string
+  organizationId: string | null
   name: string
   website: string | null
   industry: string | null
@@ -47,6 +59,7 @@ export type Contact = {
   id: string
   createdAt: string
   updatedAt: string
+  organizationId: string | null
   firstName: string
   lastName: string
   email: string
@@ -60,6 +73,7 @@ export type Lead = {
   id: string
   createdAt: string
   updatedAt: string
+  organizationId: string | null
   status: LeadStatus
   source: LeadSource
   name: string
@@ -98,6 +112,7 @@ export type ProjectInquiry = {
   contactId: string | null
   companyId: string | null
   leadId: string | null
+  organizationId: string | null
 }
 
 export type Activity = {

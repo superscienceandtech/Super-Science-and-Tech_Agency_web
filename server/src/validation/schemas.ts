@@ -46,6 +46,19 @@ export const projectInquirySchema = z
   })
   .strict()
 
+export const createOrganizationSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    slug: optionalText(80),
+  })
+  .strict()
+
+export const assignOrganizationSchema = z
+  .object({
+    organizationId: uuidSchema,
+  })
+  .strict()
+
 export const createCompanySchema = z
   .object({
     name: z.string().trim().min(1).max(200),
@@ -54,6 +67,7 @@ export const createCompanySchema = z
     size: optionalText(80),
     country: optionalText(80),
     notes: optionalText(5000),
+    organizationId: uuidSchema.optional(),
   })
   .strict()
 
@@ -66,6 +80,7 @@ export const createContactSchema = z
     companyId: uuidSchema.optional(),
     jobTitle: optionalText(200),
     notes: optionalText(5000),
+    organizationId: uuidSchema.optional(),
   })
   .strict()
 
@@ -85,6 +100,7 @@ export const createLeadSchema = z
     summary: z.string().trim().min(1).max(20_000),
     qualificationNotes: optionalText(5000),
     ownerId: uuidSchema.optional(),
+    organizationId: uuidSchema.optional(),
   })
   .strict()
 
@@ -106,6 +122,8 @@ export const createActivitySchema = z
   })
   .strict()
 
+export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>
+export type AssignOrganizationInput = z.infer<typeof assignOrganizationSchema>
 export type ProjectInquiryInput = z.infer<typeof projectInquirySchema>
 export type CreateCompanyInput = z.infer<typeof createCompanySchema>
 export type CreateContactInput = z.infer<typeof createContactSchema>

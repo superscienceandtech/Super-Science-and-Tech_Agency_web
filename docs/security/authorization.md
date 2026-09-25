@@ -21,6 +21,8 @@ roles → role_permissions → permissions
     ↓
 requirePermission(key)    → 403 if the permission is missing
     ↓
+organization scope (P5E)  → 404 if the record is outside membership
+    ↓
 route handler
 ```
 
@@ -140,7 +142,8 @@ Authenticated response:
     "displayName": "...",
     "status": "ACTIVE",
     "roles": ["SALES"],
-    "permissions": ["crm.leads.read", "..."]
+    "permissions": ["crm.leads.read", "..."],
+    "organizations": [{ "id": "...", "name": "...", "slug": "..." }]
   }
 }
 ```
@@ -179,13 +182,13 @@ Use the same tables. Add namespaced keys (`portal.projects.read`, `finance.invoi
 
 All P5A/P5B controls remain: HTTPS, Secure cookies, `AUTH_SESSION_SECRET`, origin allowlist, CSRF, rate limits, staff routes off the public proxy by default.
 
-Authorization is not complete IAM. Residual risks: no ownership/IDOR scoping beyond “any authorized staff can see every lead”; no approval workflow; in-memory rate limits; no full audit log.
+Authorization is not complete IAM. Residual risks: no approval workflow; in-memory rate limits; no full audit log. Record-level organization scope is documented in [data-ownership.md](../architecture/data-ownership.md).
 
 ## Current limitations
 
 - No staff management UI
 - No Client Portal or Agency OS authorization
 - No MFA or password reset
-- No per-record ownership checks
+- Organization scope exists; Client Portal users do not
 - Staff directory and lifecycle APIs exist; there is still no admin UI
 - Last-admin protection and session revocation on disable are in [staff-management.md](staff-management.md)
