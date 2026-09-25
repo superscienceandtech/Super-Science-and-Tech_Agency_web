@@ -1,0 +1,113 @@
+export type StaffPermission =
+  | 'crm.leads.read'
+  | 'crm.leads.create'
+  | 'crm.leads.update'
+  | 'crm.companies.read'
+  | 'crm.companies.create'
+  | 'crm.contacts.read'
+  | 'crm.contacts.create'
+  | 'crm.activities.read'
+  | 'crm.activities.create'
+  | 'staff.users.read'
+  | 'staff.users.manage'
+
+export type StaffRole = 'ADMIN' | 'MANAGER' | 'SALES' | 'STAFF' | 'VIEWER'
+
+export type LeadStatus = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'DISCOVERY' | 'PROPOSAL' | 'WON' | 'LOST'
+
+export type ActivityType = 'NOTE' | 'EMAIL' | 'CALL' | 'MEETING' | 'STATUS_CHANGE'
+
+export type StaffOrganization = {
+  id: string
+  name: string
+  slug: string
+  status?: 'ACTIVE' | 'DISABLED'
+}
+
+export type StaffSessionView = {
+  id: string
+  email: string
+  displayName: string
+  status: 'ACTIVE' | 'DISABLED'
+  roles: StaffRole[]
+  permissions: StaffPermission[]
+  organizations: StaffOrganization[]
+}
+
+export type Lead = {
+  id: string
+  createdAt: string
+  updatedAt: string
+  organizationId: string | null
+  status: LeadStatus
+  source: string
+  name: string
+  email: string
+  phone: string | null
+  companyId: string | null
+  contactId: string | null
+  serviceInterest: string | null
+  projectType: string | null
+  budgetRange: string | null
+  timeline: string | null
+  summary: string
+  qualificationNotes: string | null
+}
+
+export type Company = {
+  id: string
+  createdAt: string
+  updatedAt: string
+  organizationId: string | null
+  name: string
+  website: string | null
+  industry: string | null
+  size: string | null
+  country: string | null
+  notes: string | null
+}
+
+export type Contact = {
+  id: string
+  createdAt: string
+  updatedAt: string
+  organizationId: string | null
+  firstName: string
+  lastName: string
+  email: string
+  phone: string | null
+  companyId: string | null
+  jobTitle: string | null
+  notes: string | null
+}
+
+export type Activity = {
+  id: string
+  createdAt: string
+  type: ActivityType
+  leadId: string
+  description: string
+  createdBy: string
+}
+
+export type StaffDirectoryEntry = {
+  id: string
+  email: string
+  displayName: string
+  status: 'ACTIVE' | 'DISABLED'
+  createdAt: string
+  updatedAt: string
+  lastLoginAt: string | null
+  roles: StaffRole[]
+  permissions?: StaffPermission[]
+}
+
+export type PageMeta = {
+  page: number
+  limit: number
+  total: number
+}
+
+export type ApiErrorBody = {
+  error?: { code?: string; message?: string }
+}

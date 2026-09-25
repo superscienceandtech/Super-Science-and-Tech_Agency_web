@@ -161,6 +161,16 @@ export function getMetadataForPath(path: string): PageMetadata {
     }
   }
 
+  if (normalized === '/staff' || normalized.startsWith('/staff/')) {
+    const title = normalized === '/staff/login' ? `Staff sign in | ${SITE_NAME}` : `Staff workspace | ${SITE_NAME}`
+    return {
+      title,
+      description: 'Private staff workspace for Super Science and Tech operations.',
+      path: normalized,
+      robots: 'noindex,follow',
+    }
+  }
+
   if (normalized === '/portal' || normalized.startsWith('/portal/')) {
     const title =
       normalized === '/portal/login'

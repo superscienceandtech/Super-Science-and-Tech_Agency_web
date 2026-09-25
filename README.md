@@ -14,7 +14,9 @@ The content policy is evidence-first: no invented clients, testimonials, metrics
 - P5A: production security hardening — API headers, CORS, staff-route isolation, threat model.
 - P5B: staff authentication foundation — StaffUser, Argon2id passwords, server-side sessions, HttpOnly cookie.
 - P5C: staff RBAC — roles, permissions, server-side `requirePermission`.
-- P5D (current): staff management control plane — directory, status, role lifecycle, last-admin protection. Client Portal, Agency OS, payments and AI Operations are not implemented.
+- P5D: staff management control plane — directory, status, role lifecycle, last-admin protection.
+- P6–P9: client identity, portal resources, private file storage, and the client portal.
+- P10 (current): staff operations workspace at `/staff`. Billing, contracts, invoices, payments, support, analytics, notifications, and AI operations are not implemented.
 
 **The intake form claims receipt only after `POST /api/v1/project-inquiries` returns 2xx.** When `VITE_INTAKE_ENDPOINT` is empty, the form still uses the honest mailto fallback: **Brief prepared / not yet sent**.
 
@@ -22,7 +24,7 @@ CRM setup, entities, and API notes: [docs/crm/README.md](docs/crm/README.md).
 
 Security docs: [docs/security/security-baseline.md](docs/security/security-baseline.md), [docs/security/authentication.md](docs/security/authentication.md), [docs/security/authorization.md](docs/security/authorization.md), [docs/security/staff-management.md](docs/security/staff-management.md), [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/staff-api.md](docs/security/staff-api.md).
 
-**Client Portal is not implemented yet.** The "Client login" control is a placeholder and only shows a notice.
+Client portal: `/portal`. Staff workspace: `/staff`. See [docs/architecture/staff-workspace.md](docs/architecture/staff-workspace.md).
 
 ## Architecture
 

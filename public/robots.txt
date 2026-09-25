@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /portal
+Disallow: /staff
 
 Sitemap: https://superscience.tech/sitemap.xml

@@ -9,6 +9,8 @@ import { ProjectIntakeModal } from './components/intake/ProjectIntakeModal.tsx'
 import { ErrorBoundary } from './components/system/ErrorBoundary.tsx'
 import { isPortalPath } from './portal/auth/paths.ts'
 import { PortalApp } from './portal/PortalApp.tsx'
+import { isStaffPath } from './staff/auth/paths.ts'
+import { StaffApp } from './staff/StaffApp.tsx'
 import { AppRoutes } from './routes.tsx'
 
 function RouteEffects() {
@@ -45,6 +47,15 @@ function App() {
     setProjectOpen(false)
     projectOpenerRef.current?.focus()
     projectOpenerRef.current = null
+  }
+
+  if (isStaffPath(pathname)) {
+    return (
+      <>
+        <RouteEffects />
+        <StaffApp />
+      </>
+    )
   }
 
   if (isPortalPath(pathname)) {

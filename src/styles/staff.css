@@ -1,0 +1,235 @@
+.staff-app,
+.staff-login {
+  min-height: 100vh;
+  background: var(--color-surface-base);
+  color: var(--color-text-primary);
+}
+
+.staff-header {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-elevated);
+}
+
+.staff-brand {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.staff-header-org,
+.staff-meta,
+.staff-lede,
+.staff-user-email {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.staff-header-org {
+  flex: 1;
+}
+
+.staff-menu-toggle {
+  display: none;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.staff-frame {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: calc(100vh - 56px);
+}
+
+.staff-sidebar {
+  padding: var(--space-4);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface-dark);
+}
+
+.staff-sidebar nav,
+.staff-form,
+.staff-filters,
+.staff-actions,
+.staff-pager {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.staff-sidebar a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.staff-sidebar a:hover,
+.staff-sidebar a:focus-visible,
+.staff-sidebar a.is-current {
+  color: var(--color-brand-bright);
+}
+
+.staff-kicker {
+  margin: 0 0 var(--space-3);
+  color: var(--color-brand-bright);
+  font-size: var(--font-size-kicker);
+  letter-spacing: var(--letter-kicker);
+  text-transform: uppercase;
+}
+
+.staff-main,
+.staff-login {
+  padding: var(--space-5) var(--space-4) var(--space-8);
+}
+
+.staff-page h1,
+.staff-login-card h1 {
+  margin-bottom: var(--space-3);
+  font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+}
+
+.staff-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.staff-panel,
+.staff-login-card,
+.staff-form,
+.staff-dialog {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-elevated);
+  padding: var(--space-4);
+}
+
+.staff-metric {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.staff-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.staff-list li,
+.staff-list a {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.staff-list a {
+  min-height: 44px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  text-decoration: none;
+}
+
+.staff-badge {
+  display: inline-block;
+  border: 1px solid var(--color-border);
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-kicker);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.staff-text {
+  white-space: pre-wrap;
+}
+
+.staff-form input,
+.staff-form select,
+.staff-form textarea,
+.staff-filters input,
+.staff-filters select,
+.staff-page > input,
+.staff-login input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-elevated);
+  color: var(--color-text-primary);
+  padding: 0 var(--space-3);
+}
+
+.staff-form textarea {
+  min-height: 120px;
+  padding: var(--space-3);
+}
+
+.staff-inline-error {
+  color: var(--color-text-primary);
+}
+
+.staff-pager,
+.staff-actions,
+.staff-status-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.staff-status-list {
+  padding: 0;
+  list-style: none;
+}
+
+.staff-dialog {
+  max-width: 32rem;
+  color: var(--color-text-primary);
+}
+
+.staff-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.staff-user-name {
+  margin: var(--space-5) 0 0;
+}
+
+@media (max-width: 900px) {
+  .staff-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .staff-frame {
+    grid-template-columns: 1fr;
+  }
+
+  .staff-sidebar {
+    display: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .staff-sidebar.is-open {
+    display: block;
+  }
+
+  .staff-header-org {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-app *,
+  .staff-login * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

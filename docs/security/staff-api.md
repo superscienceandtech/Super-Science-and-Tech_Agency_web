@@ -2,7 +2,7 @@
 
 Staff CRM routes are for internal use. They require staff authentication **and** an explicit permission. They remain disabled by default in production.
 
-See [authentication.md](authentication.md) and [authorization.md](authorization.md).
+See [authentication.md](authentication.md) and [authorization.md](authorization.md). The staff operations UI is [the staff workspace](../architecture/staff-workspace.md). It uses `sst_staff_session` only. A client session cookie does not authorize these routes.
 
 ## Current status
 

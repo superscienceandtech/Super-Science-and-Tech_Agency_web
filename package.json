@@ -23,7 +23,7 @@
     "portal:create-project": "npm run portal:create-project --prefix server",
     "portal:store-document": "npm run portal:store-document --prefix server",
     "portal:cleanup-storage": "npm run portal:cleanup-storage --prefix server",
-    "test:web": "node --experimental-strip-types --test src/lib/*.test.ts src/portal/**/*.test.ts",
+    "test:web": "node --experimental-strip-types --test src/lib/*.test.ts src/portal/**/*.test.ts src/staff/**/*.test.ts",
     "test:api": "npm test --prefix server"
   },
   "dependencies": {
