@@ -1,0 +1,92 @@
+import type { SectionCopy, Solution } from './types'
+
+export const solutionSection: SectionCopy = {
+  id: 'solutions',
+  eyebrow: '01 / What we solve',
+  title: 'Start with the',
+  titleAccent: 'problem, not the stack.',
+  lede: 'Different contexts need different routes. These are starting points for a discovery conversation, not fixed packages.',
+}
+
+export const solutions: Solution[] = [
+  {
+    id: 'ai-product-development',
+    slug: 'ai-product-development',
+    title: 'AI Product Development',
+    summary: 'Turn an AI opportunity into a useful, testable product.',
+    detail: 'AI architecture, model integration, product engineering',
+    relatedCapabilities: ['ai-data'],
+  },
+  {
+    id: 'custom-software',
+    slug: 'custom-software',
+    title: 'Custom Software',
+    summary: 'Build the system your operating context actually needs.',
+    detail: 'Discovery, architecture, backend, web and mobile',
+    relatedCapabilities: ['software-engineering'],
+  },
+  {
+    id: 'saas-product-development',
+    slug: 'saas-product-development',
+    title: 'SaaS Product Development',
+    summary: 'Create a durable product foundation for a changing market.',
+    detail: 'Product engineering, cloud, security and iteration',
+    relatedCapabilities: ['software-engineering', 'digital-products'],
+  },
+  {
+    id: 'ai-agent-systems',
+    slug: 'ai-agent-systems',
+    title: 'AI Agent Systems',
+    summary: 'Explore where agents can responsibly support real workflows.',
+    detail: 'Agent design, tools, evaluation, orchestration',
+    relatedCapabilities: ['ai-data'],
+  },
+  {
+    id: 'rag-systems',
+    slug: 'rag-systems',
+    title: 'RAG Systems',
+    summary: 'Make relevant knowledge easier to find and use.',
+    detail: 'Retrieval, indexing, evaluation and application design',
+    relatedCapabilities: ['ai-data'],
+  },
+  {
+    id: 'business-automation',
+    slug: 'business-automation',
+    title: 'Business Automation',
+    summary: 'Reduce repetitive work without hiding the important decisions.',
+    detail: 'Workflow mapping, integrations, automation and monitoring',
+    relatedCapabilities: ['software-engineering'],
+  },
+  {
+    id: 'enterprise-ai-integration',
+    slug: 'enterprise-ai-integration',
+    title: 'Enterprise AI Integration',
+    summary: 'Connect emerging AI capabilities to existing systems.',
+    detail: 'Governance, APIs, security and adoption planning',
+    relatedCapabilities: ['ai-data'],
+  },
+  {
+    id: 'data-analytics',
+    slug: 'data-analytics',
+    title: 'Data & Analytics',
+    summary: 'Give teams a more dependable view of what is happening.',
+    detail: 'Data engineering, modeling, dashboards and decision support',
+    relatedCapabilities: ['ai-data'],
+  },
+  {
+    id: 'cybersecurity',
+    slug: 'cybersecurity',
+    title: 'Cybersecurity',
+    summary: 'Identify and improve the security of software and infrastructure.',
+    detail: 'Assessment, secure development, cloud and AI security',
+    relatedCapabilities: ['cybersecurity'],
+  },
+  {
+    id: 'research-prototyping',
+    slug: 'research-prototyping',
+    title: 'Research Prototyping',
+    summary: 'Make a difficult technical question concrete enough to test.',
+    detail: 'Hypotheses, experiments, prototypes and technical reports',
+    relatedCapabilities: ['research-development'],
+  },
+]

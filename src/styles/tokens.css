@@ -1,0 +1,111 @@
+:root {
+  /* Color — brand */
+  --color-brand-primary: #21ab71;
+  --color-brand-bright: #74f0ad;
+  --color-brand-primary-rgb: 33, 171, 113;
+  --color-brand-bright-rgb: 116, 240, 173;
+
+  /* Color — text */
+  --color-text-primary: #f4f6f2;
+  --color-text-secondary: #a9b2ad;
+  --color-text-dark: #151a18;
+  --color-text-muted: #7d8d85;
+  --color-text-muted-on-light: #55655f;
+  --color-text-on-brand: #06120d;
+  --color-text-on-brand-muted: #073322;
+  --color-text-heading-muted: #788681;
+
+  /* Color — surfaces */
+  --color-surface-base: #07100d;
+  --color-surface-dark: #0e1915;
+  --color-surface-muted: #edf1ec;
+  --color-surface-footer: #050b09;
+  --color-surface-elevated: #0b1712;
+  --color-surface-technology: #09130f;
+  --color-surface-research-detail: #f5f7f3;
+  --color-surface-header: rgba(7, 16, 13, 0.9);
+  --color-border: rgba(231, 242, 235, 0.16);
+  --color-dialog-backdrop: rgba(0, 0, 0, 0.78);
+  --color-research-rule: rgba(6, 18, 13, 0.25);
+
+  /* Color — feedback */
+  --color-error: #b3261e;
+  --color-error-border: #c85c5c;
+  --color-error-rgb: 179, 38, 30;
+  --color-error-border-rgb: 200, 92, 92;
+
+  /* Color — fields */
+  --color-field-label: #50605a;
+  --color-field-border: #cbd8d0;
+  --color-field-bg: #f8faf7;
+  --color-field-placeholder: #5f6e68;
+
+  /* Color — delivery modes (categories, not a ranking) */
+  --color-mode-engineering: #79a5d1;
+  --color-mode-engineering-text: #9fc9ee;
+  --color-mode-research: #d4a75c;
+  --color-mode-research-text: #e8c983;
+  --color-mode-experimental: #cf7c7c;
+  --color-mode-experimental-text: #e79c9c;
+
+  /* Color — accents */
+  --color-work-graphic: #4c8d6e;
+  --color-solution-meta: #759289;
+  --color-button-on-brand-hover: #173a29;
+
+  /* Typography */
+  --font-display: 'Manrope', 'Segoe UI', sans-serif;
+  --font-body: 'Manrope', 'Segoe UI', sans-serif;
+  --font-size-nav: 12px;
+  --font-size-kicker: 10px;
+  --letter-kicker: 0.14em;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --gutter-page: 10vw;
+  --gutter-header: 5vw;
+  --gutter-mid: 8vw;
+  --gutter-narrow: 6vw;
+  --section-pad-y: 110px;
+  --header-height: 76px;
+
+  /* Radii */
+  --radius-none: 0;
+  --radius-full: 999px;
+
+  /* Shadows */
+  --shadow-menu: 0 20px 60px rgba(0, 0, 0, 0.35);
+  --shadow-focus-brand: 0 0 0 3px rgba(var(--color-brand-primary-rgb), 0.14);
+  --shadow-focus-error: 0 0 0 3px rgba(var(--color-error-border-rgb), 0.18);
+  --shadow-pulse: 0 0 0 5px rgba(var(--color-brand-primary-rgb), 0.12);
+
+  /* Motion */
+  --duration-fast: 0.2s;
+  --ease-standard: ease;
+
+  /* Breakpoints (documented; media queries use matching pixel values) */
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 900px;
+  --breakpoint-nav: 1100px;
+  --breakpoint-lg: 1200px;
+  --breakpoint-xl: 1440px;
+
+  /* Z-index */
+  --z-content: 1;
+  --z-header: 5;
+  --z-skip: 50;
+
+  font: 17px/1.55 var(--font-body);
+  color: var(--color-text-primary);
+  background: var(--color-surface-base);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}

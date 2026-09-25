@@ -1,0 +1,53 @@
+#root {
+  min-height: 100vh;
+}
+
+.site-shell {
+  background: var(--color-surface-base);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -100px;
+  z-index: var(--z-skip);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-brand);
+  font-weight: 700;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: var(--space-3);
+  outline: 2px solid var(--color-brand-bright);
+  outline-offset: 2px;
+}
+
+.site-header {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--gutter-header);
+  border-bottom: 1px solid var(--color-border);
+  position: relative;
+  z-index: var(--z-header);
+  background: var(--color-surface-header);
+}
+
+.section-pad {
+  padding: var(--section-pad-y) var(--gutter-page);
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+.site-footer {
+  padding: 65px var(--gutter-page) 35px;
+  background: var(--color-surface-footer);
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 40px;
+  border-top: 1px solid var(--color-border);
+}

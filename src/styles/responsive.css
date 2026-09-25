@@ -1,0 +1,360 @@
+/* Validation widths: 1440, 1024, 768, 390. Navigation collapses at 1100. */
+
+@media (max-width: 1200px) {
+  .solution-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .solution-card:nth-child(5n) {
+    border-right: 1px solid var(--color-border);
+    margin-right: 18px;
+  }
+
+  .solution-card:nth-child(3n) {
+    border-right: 0;
+    margin-right: 0;
+  }
+
+  .solution-card:nth-child(n + 4) {
+    border-top: 1px solid var(--color-border);
+    padding-top: 27px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .menu-toggle {
+    display: flex;
+    align-items: center;
+  }
+
+  .primary-nav {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--header-height);
+    padding: 22px var(--gutter-narrow) 30px;
+    background: var(--color-surface-base);
+    border-bottom: 1px solid var(--color-border);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    max-height: calc(100dvh - var(--header-height));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .primary-nav.is-open {
+    display: flex;
+  }
+
+  .primary-nav a,
+  .nav-login,
+  .nav-menu-trigger {
+    min-height: 48px;
+    padding-block: 12px;
+    border-left: 0;
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+  }
+
+  .nav-login {
+    padding-left: 0;
+  }
+
+  .primary-nav .button {
+    margin-top: 16px;
+    min-height: 48px;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .mega-menu {
+    position: static;
+    width: auto;
+    grid-template-columns: 1fr;
+    margin: 10px 0 14px;
+    padding: 22px;
+    box-shadow: none;
+  }
+
+  .mega-links {
+    grid-template-columns: 1fr;
+  }
+
+  body.nav-open {
+    overflow: hidden;
+  }
+
+  .hero-diagram {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+}
+
+@media (max-width: 900px) {
+  .site-header {
+    padding: 0 var(--gutter-narrow);
+  }
+
+  .hero-section {
+    min-height: 720px;
+    padding: 95px var(--gutter-mid) 125px;
+    align-items: start;
+  }
+
+  .hero-diagram {
+    opacity: 0.35;
+    right: 3vw;
+    top: 270px;
+    transform: scale(0.8);
+  }
+
+  .hero-foot {
+    left: var(--gutter-mid);
+    right: var(--gutter-mid);
+  }
+
+  .section-pad {
+    padding: 80px var(--gutter-mid);
+  }
+
+  .process-grid {
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: 45px;
+  }
+
+  .site-footer {
+    padding-inline: var(--gutter-mid);
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .copyright {
+    grid-column: 1 / -1;
+    justify-self: start;
+    text-align: left;
+  }
+
+  .statement-band {
+    padding-inline: var(--gutter-mid);
+  }
+
+  .solution-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .solution-card:nth-child(5n),
+  .solution-card:nth-child(3n) {
+    border-right: 1px solid var(--color-border);
+    margin-right: 18px;
+  }
+
+  .solution-card:nth-child(2n) {
+    border-right: 0;
+    margin-right: 0;
+  }
+
+  .solution-card:nth-child(n + 3) {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .capability-toggle {
+    grid-template-columns: 45px 1fr 90px 25px;
+    gap: 15px;
+  }
+
+  .capability-summary {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .section-pad {
+    padding: 70px var(--gutter-narrow);
+  }
+
+  .hero-section {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding-inline: var(--gutter-narrow);
+    padding-bottom: 60px;
+  }
+
+  .hero-diagram {
+    right: -85px;
+    top: 305px;
+    transform: scale(0.68);
+  }
+
+  .hero-intro {
+    font-size: 16px;
+  }
+
+  .hero-actions {
+    align-items: start;
+    flex-direction: column;
+    gap: 25px;
+  }
+
+  .hero-foot {
+    position: static;
+    width: 100%;
+    margin-top: 56px;
+    left: auto;
+    right: auto;
+    flex-wrap: wrap;
+    gap: 8px 15px;
+  }
+
+  .hero-foot span:last-child {
+    width: 100%;
+    margin-left: 0;
+    margin-top: 10px;
+  }
+
+  .statement-band {
+    padding: 25px var(--gutter-narrow);
+    align-items: start;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .section-heading {
+    display: block;
+    margin-bottom: 45px;
+  }
+
+  .section-lede {
+    margin-top: 25px;
+  }
+
+  .process-grid,
+  .research-content,
+  .site-footer {
+    grid-template-columns: 1fr;
+  }
+
+  .work-feature {
+    grid-template-columns: 1fr;
+  }
+
+  .work-graphic {
+    max-width: 250px;
+  }
+
+  .contact-line {
+    display: block;
+  }
+
+  .contact-line .button {
+    margin-top: 35px;
+  }
+
+  .footer-links {
+    gap: 35px;
+  }
+
+  .copyright {
+    grid-column: auto;
+  }
+
+  .project-modal h2,
+  .success-state h2 {
+    font-size: 43px;
+  }
+
+  .project-modal {
+    padding-top: 56px;
+  }
+
+  .solution-grid,
+  .research-columns,
+  .research-modes,
+  .product-states {
+    grid-template-columns: 1fr;
+  }
+
+  .solution-card,
+  .solution-card:nth-child(5n),
+  .solution-card:nth-child(3n),
+  .solution-card:nth-child(2n) {
+    min-height: 225px;
+    margin: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .solution-card:last-child {
+    border-bottom: 0;
+  }
+
+  .legend {
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: -20px;
+  }
+
+  .capability-toggle {
+    grid-template-columns: 35px 1fr 22px;
+    gap: 10px;
+  }
+
+  .status-label {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .capability-detail {
+    padding: 0 0 24px 45px;
+    display: block;
+  }
+
+  .capability-detail .text-link {
+    display: inline-block;
+    margin-top: 20px;
+  }
+
+  .research-framework {
+    display: block;
+  }
+
+  .research-framework span {
+    display: block;
+    margin-top: 7px;
+  }
+
+  .industry-list {
+    grid-template-columns: 1fr;
+  }
+
+  .industry-list a,
+  .industry-list a:nth-child(even) {
+    margin-inline: 0;
+  }
+
+  .technology-line {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 13px;
+    font-size: 17px;
+  }
+
+  .technology-line span::after {
+    margin-left: 10px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

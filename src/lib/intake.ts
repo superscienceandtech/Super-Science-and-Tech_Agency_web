@@ -43,6 +43,23 @@ export type BriefField = keyof ProjectBrief
 
 export type BriefErrors = Partial<Record<BriefField, string>>
 
+export const FIELD_ORDER: BriefField[] = [
+  'name',
+  'company',
+  'email',
+  'type',
+  'industry',
+  'timeline',
+  'problem',
+  'outcome',
+  'currentSystem',
+  'capabilities',
+  'budget',
+  'attachment',
+  'additional',
+  'consent',
+]
+
 /** Attachment limits. Mirror these on the server when one exists. */
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 export const ATTACHMENT_ACCEPT_EXTENSIONS = ['.pdf', '.doc', '.docx', '.txt', '.md', '.png', '.jpg', '.jpeg'] as const

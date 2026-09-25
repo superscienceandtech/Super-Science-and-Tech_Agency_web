@@ -7,8 +7,9 @@ The content policy is evidence-first: no invented clients, testimonials, metrics
 ## Project status
 
 - Phase 1: React + TypeScript + Vite foundation, responsive homepage, project intake modal, mobile navigation, accessibility foundation.
-- Phase 2: Full information architecture (Solutions, Capabilities, Industries, Work, Research, Products, Technology, Company), mega-menu, capability explorer with maturity labels, expanded intake form, SEO metadata, Organization JSON-LD, `robots.txt`, `sitemap.xml`.
-- Phase 3 / P0 (current): git safety, honest intake submission, consent, file-upload checks, native `<dialog>`, menu and navigation accessibility, semantics, skip link, contrast fixes, template cleanup.
+- Phase 2: Full information architecture (Solutions, Capabilities, Industries, Work, Research, Products, Technology, Company), mega-menu, capability explorer with delivery-mode labels, expanded intake form, SEO metadata, Organization JSON-LD, `robots.txt`, `sitemap.xml`.
+- Phase 3 / P0: git safety, honest intake submission, consent, file-upload checks, native `<dialog>`, menu and navigation accessibility, semantics, skip link, contrast fixes, template cleanup.
+- P1 (current): typed content modules, component architecture, tokenized CSS layers. Still one route; no backend, CRM or Client Portal.
 
 **Backend / CRM is not connected yet.** The intake form does not send data to a server unless `VITE_INTAKE_ENDPOINT` is configured (see below).
 
@@ -23,15 +24,17 @@ index.html            document shell, SEO meta, Organization JSON-LD, font links
 public/               favicon.svg (temporary neutral mark), robots.txt, sitemap.xml
 src/
   main.tsx            React root
-  App.tsx             page shell, all sections, primary navigation, mega-menu, ProjectIntakeDialog
-  App.css             component styles (desktop-first, breakpoints at 900px and 600px)
-  index.css           design tokens (:root custom properties) and base resets
+  App.tsx             shell orchestration: header, HomePage, footer, intake modal
+  pages/HomePage.tsx  homepage section composition
+  content/            typed site copy and entities (delivery modes, not rankings)
+  components/         layout, UI, capabilities, solutions, intake
+  styles/             tokens, base, layout, components, responsive layers
   lib/intake.ts       ProjectBrief model, validation, submitBrief()
   vite-env.d.ts       typed import.meta.env
   assets/             project assets
 ```
 
-State lives in `App` (`menuOpen`, `menuPanel`, `expandedCapability`, `projectOpen`) and in `ProjectIntakeDialog` (validation errors and submission state). Content data (`capabilityGroups`, `solutions`, `industries`, `processSteps`) is defined at the top of `App.tsx`.
+`App` owns project-intake open state and focus restoration. `SiteHeader` owns mega-menu and mobile navigation. `CapabilityExplorer` owns which capability row is expanded. `ProjectIntakeModal` owns validation and submission state. Page copy lives in `src/content/`.
 
 ## Tech stack
 
@@ -67,7 +70,7 @@ No endpoint exists yet in this repository. Any future endpoint must re-validate 
 
 ## Current features
 
-- Responsive homepage with hero, statement band, solutions grid, capability explorer (Commercial / Engineering / Research / Experimental labels), work placeholder, engineering process, research bands, industries, products placeholder, technology strip, contact band and footer
+- Responsive homepage with hero, statement band, solutions grid, capability explorer (Commercial / Engineering / Research / Experimental delivery modes), work placeholder, engineering process, research bands, industries, products placeholder, technology strip, contact band and footer
 - Desktop navigation with Solutions and Capabilities mega-menu; mobile navigation with disclosure panels
 - Project intake dialog built on native `<dialog>` (`showModal()`): focus containment, Escape and backdrop close, focus returned to the opening button, page scroll locked while open
 - Intake validation with visible labels, `autocomplete` on name / organization / email, text error messages linked via `aria-describedby`, an error summary, and an attachment type/size check (PDF, Word, text, Markdown, PNG, JPEG; 10 MB)
