@@ -16,6 +16,12 @@ export function activityTypeLabel(type: ActivityType): string {
   return type.charAt(0) + type.slice(1).toLowerCase()
 }
 
+export function actorLabel(activity: { actorName: string | null; actorKind: 'staff' | 'system' | 'unknown' }): string {
+  if (activity.actorName) return activity.actorName
+  if (activity.actorKind === 'system') return 'System'
+  return 'Unknown staff member'
+}
+
 export function organizationLabel(
   organizationId: string | null,
   organizations: Array<{ id: string; name: string }>,

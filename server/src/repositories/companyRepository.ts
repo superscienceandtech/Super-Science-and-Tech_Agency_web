@@ -1,18 +1,49 @@
 import { recordIsVisible, type CrmScope } from '../auth/crmScope.ts'
 import type { Pool, PoolClient } from '../db/pool.ts'
 import type { Company } from '../domain/types.ts'
+import { addDateRange, addScope, containsPattern, pageSql, SqlWhere, type PageInput, type PageResult } from './crmQuery.ts'
 import { mapCompany } from './mappers.ts'
 
 type Db = Pool | PoolClient
 
-export async function listCompanies(db: Db, scope: CrmScope): Promise<Company[]> {
-  const result = await db.query(
-    `SELECT * FROM companies
-     WHERE organization_id IS NULL OR organization_id = ANY($1::uuid[])
-     ORDER BY created_at DESC`,
-    [scope.organizationIds],
+export type CompanyListFilters = {
+  q?: string
+  organizationId?: string
+  createdFrom?: string
+  createdTo?: string
+}
+
+export async function listCompaniesPage(
+  db: Db,
+  scope: CrmScope,
+  filters: CompanyListFilters,
+  page: PageInput,
+): Promise<PageResult<Company>> {
+  const where = new SqlWhere()
+  addScope(where, scope, 'co.organization_id', filters.organizationId)
+  if (filters.q) where.add(`co.name ILIKE ${where.param(containsPattern(filters.q))} ESCAPE '\\'`)
+  addDateRange(where, 'co.created_at', filters.createdFrom, filters.createdTo)
+  const countParams = [...where.params]
+  const count = await db.query<{ total: string }>(
+    `SELECT count(*)::text AS total FROM companies co ${where.toSql()}`,
+    countParams,
   )
-  return result.rows.map(mapCompany)
+  const limit = pageSql(where, page)
+  const result = await db.query(
+    `SELECT co.* FROM companies co ${where.toSql()} ORDER BY co.created_at DESC, co.id DESC ${limit}`,
+    where.params,
+  )
+  return { rows: result.rows.map(mapCompany), total: Number(count.rows[0]?.total ?? 0) }
+}
+
+export async function countCompanies(db: Db, scope: CrmScope, organizationId: string | undefined): Promise<number> {
+  const where = new SqlWhere()
+  addScope(where, scope, 'co.organization_id', organizationId)
+  const result = await db.query<{ total: string }>(
+    `SELECT count(*)::text AS total FROM companies co ${where.toSql()}`,
+    where.params,
+  )
+  return Number(result.rows[0]?.total ?? 0)
 }
 
 export async function getCompanyById(db: Db, id: string, scope?: CrmScope): Promise<Company | undefined> {

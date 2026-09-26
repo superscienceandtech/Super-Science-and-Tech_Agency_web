@@ -13,16 +13,27 @@ import { assignRoleSchema, staffListQuerySchema, staffStatusSchema } from '../au
 import { parseOrThrow, parseUuid } from '../validation/parse.ts'
 import { isRoleKey } from '../auth/roles.ts'
 import { validationError } from '../validation/errors.ts'
+import { listStaffMemberships } from '../repositories/organizationRepository.ts'
+import { staffActor } from './actor.ts'
+
+function canManageStaff(req: Request) {
+  return req.staffGrants?.permissions.includes('staff.users.manage') ?? false
+}
 
 export function staffController(pool: Pool) {
   return {
     list: async (req: Request, res: Response) => {
       const query = parseOrThrow(staffListQuerySchema, req.query)
-      res.json(await listStaffDirectory(pool, query))
+      res.json(await listStaffDirectory(pool, query, { includeOrganizations: canManageStaff(req) }))
     },
     get: async (req: Request, res: Response) => {
       const id = parseUuid(req.params.id, 'id')
-      res.json({ data: await getStaffDirectoryUser(pool, id, req.requestId) })
+      res.json({
+        data: await getStaffDirectoryUser(pool, id, req.requestId, { includeOrganizations: canManageStaff(req) }),
+      })
+    },
+    myOrganizations: async (req: Request, res: Response) => {
+      res.json({ data: await listStaffMemberships(pool, staffActor(req).staffUserId) })
     },
     patchStatus: async (req: Request, res: Response) => {
       const id = parseUuid(req.params.id, 'id')

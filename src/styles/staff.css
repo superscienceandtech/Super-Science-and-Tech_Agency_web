@@ -200,6 +200,120 @@
   margin: var(--space-5) 0 0;
 }
 
+.staff-main {
+  min-width: 0;
+}
+
+.staff-page,
+.staff-list,
+.staff-facts dd {
+  overflow-wrap: anywhere;
+}
+
+.staff-scope {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 28rem;
+  margin-bottom: var(--space-5);
+}
+
+.staff-scope select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-elevated);
+  color: var(--color-text-primary);
+  padding: 0 var(--space-3);
+}
+
+.staff-filters {
+  margin: var(--space-4) 0;
+}
+
+.staff-filter-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.staff-filter-grid > div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.staff-button-secondary {
+  background: transparent;
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+
+.staff-button-secondary:hover,
+.staff-button-secondary:focus-visible {
+  background: var(--color-surface-elevated);
+  color: var(--color-brand-bright);
+}
+
+.staff-success {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--color-brand-bright);
+}
+
+.staff-success:empty {
+  min-height: 0;
+}
+
+.staff-facts {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  margin: var(--space-4) 0;
+}
+
+.staff-facts div {
+  border: 1px solid var(--color-border);
+  padding: var(--space-3);
+  min-width: 0;
+}
+
+.staff-facts dt {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.staff-facts dd {
+  margin: var(--space-1) 0 0;
+}
+
+.staff-list-item {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+}
+
+.staff-list-item a {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  text-decoration: underline;
+}
+
+.staff-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.staff-tag-list code {
+  display: inline-block;
+  border: 1px solid var(--color-border);
+  padding: var(--space-1) var(--space-2);
+  font-size: 14px;
+}
+
 @media (max-width: 900px) {
   .staff-menu-toggle {
     display: inline-flex;

@@ -75,7 +75,7 @@ test('RBAC seed is deterministic and unique', async () => {
     ['ADMIN', 'MANAGER', 'SALES', 'STAFF', 'VIEWER'],
   )
   const permissions = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM permissions')
-  assert.equal(permissions.rows[0].count, '11')
+  assert.equal(permissions.rows[0].count, '12')
   const clientRoles = await ctx.pool.query<{ key: string }>('SELECT key FROM client_roles ORDER BY key')
   assert.deepEqual(
     clientRoles.rows.map((row) => row.key),

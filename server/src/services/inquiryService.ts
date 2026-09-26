@@ -84,14 +84,12 @@ export async function submitProjectInquiry(pool: Pool, input: ProjectInquiryInpu
         type: 'STATUS_CHANGE',
         leadId: lead.id,
         description: 'Lead created from a website project inquiry.',
-        createdBy: 'system',
       })
     } else {
       await insertActivity(client, {
         type: 'NOTE',
         leadId: lead.id,
         description: 'Additional website project inquiry received for an open lead.',
-        createdBy: 'system',
       })
     }
 

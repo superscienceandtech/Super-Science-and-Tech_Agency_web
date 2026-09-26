@@ -12,6 +12,10 @@ export function canUpdateLeads(session: StaffSessionView | null): boolean {
   return hasPermission(session, 'crm.leads.update')
 }
 
+export function canAssignLeads(session: StaffSessionView | null): boolean {
+  return hasPermission(session, 'crm.leads.assign')
+}
+
 export function canCreateLeads(session: StaffSessionView | null): boolean {
   return hasPermission(session, 'crm.leads.create')
 }

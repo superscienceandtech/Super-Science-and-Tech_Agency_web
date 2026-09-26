@@ -1,5 +1,7 @@
+import { recordStaffAudit } from '../audit/staffAudit.ts'
 import { log } from '../logging/logger.ts'
 import type { Pool } from '../db/pool.ts'
+import { listStaffMemberships, listMembershipsForStaffUsers } from '../repositories/organizationRepository.ts'
 import { conflictError, notFoundError, validationError } from '../validation/errors.ts'
 import {
   countActiveAdmins,
@@ -28,29 +30,41 @@ export function toStaffDirectoryEntry(user: StaffUser, roles: RoleKey[]): StaffD
   }
 }
 
-export async function listStaffDirectory(pool: Pool, input: { page: number; limit: number }) {
+export async function listStaffDirectory(
+  pool: Pool,
+  input: { page: number; limit: number },
+  options: { includeOrganizations: boolean } = { includeOrganizations: false },
+) {
   const total = await countStaffUsers(pool)
   const offset = (input.page - 1) * input.limit
   const users = await listStaffUsers(pool, { offset, limit: input.limit })
-  const roles = await loadRolesForStaffUsers(
-    pool,
-    users.map((user) => user.id),
-  )
+  const ids = users.map((user) => user.id)
+  const roles = await loadRolesForStaffUsers(pool, ids)
+  const memberships = options.includeOrganizations ? await listMembershipsForStaffUsers(pool, ids) : undefined
   return {
-    data: users.map((user) => toStaffDirectoryEntry(user, roles.get(user.id) ?? [])),
+    data: users.map((user) => {
+      const entry = toStaffDirectoryEntry(user, roles.get(user.id) ?? [])
+      return memberships ? { ...entry, organizations: memberships.get(user.id) ?? [] } : entry
+    }),
     meta: { page: input.page, limit: input.limit, total },
   }
 }
 
-export async function getStaffDirectoryUser(pool: Pool, id: string, requestId?: string) {
+export async function getStaffDirectoryUser(
+  pool: Pool,
+  id: string,
+  requestId?: string,
+  options: { includeOrganizations: boolean } = { includeOrganizations: false },
+) {
   const user = await findStaffUserById(pool, id)
   if (!user) throw notFoundError('Staff user not found.')
   const grants = await loadStaffGrants(pool, user.id)
   log('info', 'STAFF_VIEWED', { requestId, staffUserId: user.id })
-  return {
+  const entry = {
     ...toStaffDirectoryEntry(user, grants.roles),
     permissions: grants.permissions,
   }
+  return options.includeOrganizations ? { ...entry, organizations: await listStaffMemberships(pool, user.id) } : entry
 }
 
 export async function changeStaffStatus(
@@ -73,6 +87,11 @@ export async function changeStaffStatus(
       staffUserId: user.id,
       actorStaffUserId: input.actorStaffUserId,
     })
+    await recordStaffAudit(
+      pool,
+      { staffUserId: input.actorStaffUserId, requestId: input.requestId },
+      { action: 'STAFF_DISABLED', resourceType: 'staff_user', resourceId: user.id },
+    )
   } else {
     await setStaffUserStatus(pool, user.id, 'ACTIVE')
     log('info', 'STAFF_ENABLED', {
@@ -80,6 +99,11 @@ export async function changeStaffStatus(
       staffUserId: user.id,
       actorStaffUserId: input.actorStaffUserId,
     })
+    await recordStaffAudit(
+      pool,
+      { staffUserId: input.actorStaffUserId, requestId: input.requestId },
+      { action: 'STAFF_ENABLED', resourceType: 'staff_user', resourceId: user.id },
+    )
   }
 
   const updated = await findStaffUserById(pool, user.id)
@@ -108,6 +132,13 @@ export async function removeStaffRole(
     actorStaffUserId: actor?.staffUserId,
     roleKey: input.roleKey,
   })
+  if (actor?.staffUserId) {
+    await recordStaffAudit(
+      pool,
+      { staffUserId: actor.staffUserId, requestId: actor.requestId },
+      { action: 'STAFF_ROLE_REMOVED', resourceType: 'staff_user', resourceId: user.id, metadata: { roleKey: input.roleKey } },
+    )
+  }
 }
 
 export async function assignManagedStaffRole(
@@ -118,6 +149,18 @@ export async function assignManagedStaffRole(
   const user = await findStaffUserById(pool, input.staffUserId)
   if (!user) throw notFoundError('Staff user not found.')
   await assignStaffRole(pool, input, actor)
+  if (actor?.staffUserId) {
+    await recordStaffAudit(
+      pool,
+      { staffUserId: actor.staffUserId, requestId: actor.requestId },
+      {
+        action: 'STAFF_ROLE_ASSIGNED',
+        resourceType: 'staff_user',
+        resourceId: user.id,
+        metadata: { roleKey: input.roleKey },
+      },
+    )
+  }
 }
 
 async function assertNotLastActiveAdmin(pool: Pool, user: StaffUser) {

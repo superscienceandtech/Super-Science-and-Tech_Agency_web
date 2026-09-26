@@ -115,13 +115,34 @@ export type ProjectInquiry = {
   organizationId: string | null
 }
 
+export type ActivityActorKind = 'staff' | 'system' | 'unknown'
+
 export type Activity = {
   id: string
   createdAt: string
   type: ActivityType
   leadId: string
   description: string
-  createdBy: string
+  actorName: string | null
+  actorKind: ActivityActorKind
+}
+
+export type ActivityFeedItem = Activity & {
+  lead: { id: string; name: string; status: LeadStatus; organizationId: string | null }
+}
+
+export type LeadView = Lead & {
+  companyName: string | null
+  ownerName: string | null
+}
+
+export type ContactView = Contact & {
+  companyName: string | null
+}
+
+export type AssignableStaff = {
+  id: string
+  displayName: string
 }
 
 export function isClosedStatus(status: LeadStatus): boolean {

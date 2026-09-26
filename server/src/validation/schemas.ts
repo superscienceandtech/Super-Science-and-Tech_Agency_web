@@ -99,7 +99,6 @@ export const createLeadSchema = z
     timeline: optionalText(200),
     summary: z.string().trim().min(1).max(20_000),
     qualificationNotes: optionalText(5000),
-    ownerId: uuidSchema.optional(),
     organizationId: uuidSchema.optional(),
   })
   .strict()
@@ -108,17 +107,106 @@ export const patchLeadSchema = z
   .object({
     status: z.enum(LEAD_STATUSES).optional(),
     qualificationNotes: optionalText(5000),
-    ownerId: uuidSchema.nullable().optional(),
     summary: z.string().trim().min(1).max(20_000).optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'Provide at least one field to update.' })
 
+export const assignLeadSchema = z
+  .object({
+    ownerId: uuidSchema.nullable(),
+  })
+  .strict()
+
 export const createActivitySchema = z
   .object({
     type: z.enum(ACTIVITY_TYPES),
     description: z.string().trim().min(1).max(10_000),
-    createdBy: optionalText(200),
+  })
+  .strict()
+
+export const SEARCH_MAX_LENGTH = 100
+
+const searchText = z
+  .string()
+  .max(SEARCH_MAX_LENGTH)
+  .optional()
+  .transform((value) => {
+    if (value === undefined) return undefined
+    const normalized = value
+      .normalize('NFKC')
+      .replace(/\p{Cc}/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    return normalized ? normalized : undefined
+  })
+
+const pageFields = {
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+}
+
+const organizationFilter = z.union([z.literal('unassigned'), uuidSchema]).optional()
+const isoDate = z.iso.date().optional()
+
+function dateOrder(value: { from?: string; to?: string }) {
+  return !value.from || !value.to || value.from <= value.to
+}
+
+export const leadListQuerySchema = z
+  .object({
+    ...pageFields,
+    q: searchText,
+    status: z.enum(LEAD_STATUSES).optional(),
+    owner: z.union([z.literal('unassigned'), z.literal('me'), uuidSchema]).optional(),
+    organizationId: organizationFilter,
+    companyId: uuidSchema.optional(),
+    contactId: uuidSchema.optional(),
+    createdFrom: isoDate,
+    createdTo: isoDate,
+  })
+  .strict()
+  .refine((value) => dateOrder({ from: value.createdFrom, to: value.createdTo }), {
+    message: 'createdFrom must not be after createdTo.',
+  })
+
+export const companyListQuerySchema = z
+  .object({
+    ...pageFields,
+    q: searchText,
+    organizationId: organizationFilter,
+    createdFrom: isoDate,
+    createdTo: isoDate,
+  })
+  .strict()
+  .refine((value) => dateOrder({ from: value.createdFrom, to: value.createdTo }), {
+    message: 'createdFrom must not be after createdTo.',
+  })
+
+export const contactListQuerySchema = z
+  .object({
+    ...pageFields,
+    q: searchText,
+    organizationId: organizationFilter,
+    companyId: uuidSchema.optional(),
+  })
+  .strict()
+
+export const activityListQuerySchema = z
+  .object({
+    ...pageFields,
+    leadId: uuidSchema.optional(),
+    type: z.enum(ACTIVITY_TYPES).optional(),
+    organizationId: organizationFilter,
+    from: isoDate,
+    to: isoDate,
+  })
+  .strict()
+  .refine((value) => dateOrder(value), { message: 'from must not be after to.' })
+
+export const dashboardQuerySchema = z
+  .object({
+    organizationId: organizationFilter,
   })
   .strict()
 
@@ -130,3 +218,8 @@ export type CreateContactInput = z.infer<typeof createContactSchema>
 export type CreateLeadInput = z.infer<typeof createLeadSchema>
 export type PatchLeadInput = z.infer<typeof patchLeadSchema>
 export type CreateActivityInput = z.infer<typeof createActivitySchema>
+export type AssignLeadInput = z.infer<typeof assignLeadSchema>
+export type LeadListQuery = z.infer<typeof leadListQuerySchema>
+export type CompanyListQuery = z.infer<typeof companyListQuerySchema>
+export type ContactListQuery = z.infer<typeof contactListQuerySchema>
+export type ActivityListQuery = z.infer<typeof activityListQuerySchema>

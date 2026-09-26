@@ -19,6 +19,7 @@ const CRM_READ = [
 const CRM_WRITE = [
   'crm.leads.create',
   'crm.leads.update',
+  'crm.leads.assign',
   'crm.companies.create',
   'crm.contacts.create',
   'crm.activities.create',

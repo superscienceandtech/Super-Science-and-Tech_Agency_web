@@ -1,18 +1,33 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { PageMeta } from '../../components/seo/PageMeta.tsx'
-import { createLeadActivity, fetchCompanies, fetchContacts, fetchLead, fetchLeadActivities, updateLeadStatus } from '../api/resources.ts'
+import {
+  assignLead,
+  createLeadActivity,
+  fetchContact,
+  fetchLead,
+  fetchLeadActivities,
+  fetchLeadAssignees,
+  updateLeadStatus,
+} from '../api/resources.ts'
 import { useStaffAuth } from '../auth/StaffAuthContext.ts'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { FormFeedback } from '../components/FormFeedback.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { StatusBadge } from '../components/StatusBadge.tsx'
 import { useStaffQuery } from '../hooks/useStaffQuery.ts'
-import { activityTypeLabel, formatDate, leadStatusLabel, organizationLabel } from '../lib/labels.ts'
-import { canCreateActivities, canReadActivities, canReadCompanies, canReadContacts, canUpdateLeads } from '../lib/permissions.ts'
-import { activityCreatePayload, isStaffActivityType } from '../lib/payloads.ts'
-import { userSafeError } from '../lib/errors.ts'
-import type { LeadStatus } from '../types.ts'
+import { useSubmit } from '../hooks/useSubmit.ts'
+import { activityTypeLabel, actorLabel, formatDate, leadStatusLabel, organizationLabel } from '../lib/labels.ts'
+import {
+  canAssignLeads,
+  canCreateActivities,
+  canReadActivities,
+  canReadContacts,
+  canUpdateLeads,
+} from '../lib/permissions.ts'
+import { activityCreatePayload, assignmentPayload, isStaffActivityType, LEAD_STATUSES } from '../lib/payloads.ts'
+import type { Contact, Lead, LeadStatus } from '../types.ts'
 
 export function LeadDetailPage() {
   const { id = '' } = useParams()
@@ -23,49 +38,7 @@ export function LeadDetailPage() {
     () => (canReadActivities(session) ? fetchLeadActivities(id) : Promise.resolve([])),
     (rows) => canReadActivities(session) && rows.length === 0,
   )
-  const companies = useStaffQuery('companies-for-lead', () => (canReadCompanies(session) ? fetchCompanies() : Promise.resolve([])), () => false)
-  const contacts = useStaffQuery('contacts-for-lead', () => (canReadContacts(session) ? fetchContacts() : Promise.resolve([])), () => false)
-  const [status, setStatus] = useState<LeadStatus | ''>('')
-  const [type, setType] = useState('NOTE')
-  const [description, setDescription] = useState('')
-  const [statusBusy, setStatusBusy] = useState(false)
-  const [activityBusy, setActivityBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const record = lead.data
-  const company = companies.data?.find((item) => item.id === record?.companyId)
-  const contact = contacts.data?.find((item) => item.id === record?.contactId)
-
-  const onStatus = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!record || !status || statusBusy) return
-    setStatusBusy(true)
-    setError(null)
-    try {
-      await updateLeadStatus(record.id, status)
-      lead.reload()
-      activities.reload()
-    } catch (caught) {
-      setError(userSafeError(caught))
-    } finally {
-      setStatusBusy(false)
-    }
-  }
-
-  const onActivity = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!record || activityBusy || !isStaffActivityType(type)) return
-    setActivityBusy(true)
-    setError(null)
-    try {
-      await createLeadActivity(record.id, activityCreatePayload({ type, description }))
-      setDescription('')
-      activities.reload()
-    } catch (caught) {
-      setError(userSafeError(caught))
-    } finally {
-      setActivityBusy(false)
-    }
-  }
 
   return (
     <section className="staff-page">
@@ -82,8 +55,28 @@ export function LeadDetailPage() {
             <StatusBadge label={leadStatusLabel(record.status)} /> {record.email}
             {record.phone ? ` · ${record.phone}` : ''}
           </p>
-          <p>{organizationLabel(record.organizationId, session?.organizations ?? [])}</p>
-          <p>Source {record.source} · Created {formatDate(record.createdAt)} · Updated {formatDate(record.updatedAt)}</p>
+          <dl className="staff-facts">
+            <div>
+              <dt>Organization</dt>
+              <dd>{organizationLabel(record.organizationId, session?.organizations ?? [])}</dd>
+            </div>
+            <div>
+              <dt>Assigned to</dt>
+              <dd>{record.ownerName ?? 'Unassigned'}</dd>
+            </div>
+            <div>
+              <dt>Source</dt>
+              <dd>{record.source}</dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>{formatDate(record.createdAt)}</dd>
+            </div>
+            <div>
+              <dt>Updated</dt>
+              <dd>{formatDate(record.updatedAt)}</dd>
+            </div>
+          </dl>
           <h2>Summary</h2>
           <p className="staff-text">{record.summary}</p>
           {record.qualificationNotes ? (
@@ -92,37 +85,29 @@ export function LeadDetailPage() {
               <p className="staff-text">{record.qualificationNotes}</p>
             </>
           ) : null}
-          <h2>Related records</h2>
-          <p>{company ? <Link to={`/staff/companies/${company.id}`}>{company.name}</Link> : 'No company on this lead.'}</p>
-          <p>
-            {contact ? (
-              <Link to={`/staff/contacts/${contact.id}`}>
-                {contact.firstName} {contact.lastName}
-              </Link>
-            ) : (
-              'No contact on this lead.'
-            )}
-          </p>
+          <RelatedRecords lead={record} canReadContact={canReadContacts(session)} />
+          {canAssignLeads(session) ? (
+            <AssignmentForm key={`assignment:${record.id}`} lead={record} onSaved={lead.reload} />
+          ) : null}
           {canUpdateLeads(session) ? (
-            <form className="staff-form" onSubmit={(event) => void onStatus(event)}>
-              <h2>Update status</h2>
-              <label htmlFor="lead-status">Status</label>
-              <select id="lead-status" value={status || record.status} onChange={(event) => setStatus(event.target.value as LeadStatus)}>
-                {(['NEW', 'CONTACTED', 'QUALIFIED', 'DISCOVERY', 'PROPOSAL', 'WON', 'LOST'] as LeadStatus[]).map((item) => (
-                  <option key={item} value={item}>
-                    {leadStatusLabel(item)}
-                  </option>
-                ))}
-              </select>
-              <button className="button button-small" type="submit" disabled={statusBusy}>
-                {statusBusy ? 'Saving…' : 'Save status'}
-              </button>
-            </form>
+            <StatusForm
+              key={`status:${record.id}`}
+              lead={record}
+              onSaved={() => {
+                lead.reload()
+                activities.reload()
+              }}
+            />
           ) : (
             <p>You can read this lead. Status changes require update permission.</p>
           )}
           <h2>Activity</h2>
           {!canReadActivities(session) ? <p>You do not have permission to read activities.</p> : null}
+          {canReadActivities(session) ? (
+            <p>
+              <Link to={`/staff/activities?leadId=${record.id}`}>Open this lead in the activity feed</Link>
+            </p>
+          ) : null}
           {activities.status === 'loading' ? <LoadingState label="Loading activity" /> : null}
           {activities.status === 'empty' ? <EmptyState title="No activity" message="This lead has no activity records." /> : null}
           {activities.status === 'error' ? (
@@ -130,33 +115,182 @@ export function LeadDetailPage() {
           ) : null}
           <ol className="staff-list">
             {(activities.data ?? []).map((activity) => (
-              <li key={activity.id}>
+              <li key={activity.id} className="staff-list-item">
                 <strong>{activityTypeLabel(activity.type)}</strong>
-                <span>{formatDate(activity.createdAt)}</span>
+                <span className="staff-meta">
+                  {actorLabel(activity)} · <time dateTime={activity.createdAt}>{formatDate(activity.createdAt)}</time>
+                </span>
                 <p className="staff-text">{activity.description}</p>
               </li>
             ))}
           </ol>
-          {canCreateActivities(session) ? (
-            <form className="staff-form" onSubmit={(event) => void onActivity(event)}>
-              <h2>Add activity</h2>
-              <label htmlFor="activity-type">Type</label>
-              <select id="activity-type" value={type} onChange={(event) => setType(event.target.value)}>
-                <option value="NOTE">Note</option>
-                <option value="EMAIL">Email</option>
-                <option value="CALL">Call</option>
-                <option value="MEETING">Meeting</option>
-              </select>
-              <label htmlFor="activity-description">Description</label>
-              <textarea id="activity-description" required value={description} onChange={(event) => setDescription(event.target.value)} />
-              <button className="button button-small" type="submit" disabled={activityBusy}>
-                {activityBusy ? 'Saving…' : 'Add activity'}
-              </button>
-            </form>
-          ) : null}
-          {error ? <p role="alert">{error}</p> : null}
+          {canCreateActivities(session) ? <ActivityForm leadId={record.id} onSaved={activities.reload} /> : null}
         </>
       ) : null}
     </section>
+  )
+}
+
+function RelatedRecords({ lead, canReadContact }: { lead: Lead; canReadContact: boolean }) {
+  const contact = useStaffQuery<Contact | null>(
+    `lead-contact:${lead.contactId ?? ''}`,
+    () => (lead.contactId && canReadContact ? fetchContact(lead.contactId) : Promise.resolve(null)),
+    () => false,
+  )
+  return (
+    <>
+      <h2>Related records</h2>
+      <p>
+        {lead.companyId && lead.companyName ? (
+          <>
+            Company <Link to={`/staff/companies/${lead.companyId}`}>{lead.companyName}</Link>
+          </>
+        ) : (
+          'No company on this lead.'
+        )}
+      </p>
+      <p>
+        {contact.data ? (
+          <>
+            Contact{' '}
+            <Link to={`/staff/contacts/${contact.data.id}`}>
+              {contact.data.firstName} {contact.data.lastName}
+            </Link>
+          </>
+        ) : lead.contactId ? (
+          contact.status === 'error' ? 'The linked contact is not available.' : 'A contact is linked to this lead.'
+        ) : (
+          'No contact on this lead.'
+        )}
+      </p>
+    </>
+  )
+}
+
+function AssignmentForm({ lead, onSaved }: { lead: Lead; onSaved: () => void }) {
+  const assignees = useStaffQuery(`assignees:${lead.id}`, () => fetchLeadAssignees(lead.id), () => false)
+  const [ownerId, setOwnerId] = useState(lead.ownerId ?? '')
+  const form = useSubmit()
+  const candidates = assignees.data ?? []
+  const currentMissing = lead.ownerId !== null && !candidates.some((candidate) => candidate.id === lead.ownerId)
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    const saved = await form.submit(() => assignLead(lead.id, assignmentPayload(ownerId).ownerId), 'Assignment saved.')
+    if (saved) onSaved()
+  }
+
+  return (
+    <form className="staff-form" onSubmit={(event) => void onSubmit(event)}>
+      <h2>Assignment</h2>
+      {assignees.status === 'loading' ? <LoadingState label="Loading assignable staff" /> : null}
+      {assignees.status === 'error' ? (
+        <ErrorState message={assignees.error ?? 'Assignable staff could not be loaded.'} onRetry={assignees.reload} />
+      ) : null}
+      <label htmlFor="lead-owner">Assigned to</label>
+      <select id="lead-owner" value={ownerId} onChange={(event) => setOwnerId(event.target.value)}>
+        <option value="">Unassigned</option>
+        {currentMissing && lead.ownerId ? (
+          <option value={lead.ownerId} disabled>
+            {lead.ownerName ?? 'Current owner'} (no longer eligible)
+          </option>
+        ) : null}
+        {candidates.map((candidate) => (
+          <option key={candidate.id} value={candidate.id}>
+            {candidate.displayName}
+          </option>
+        ))}
+      </select>
+      <p className="staff-meta">
+        Only active staff who can read leads in this lead&apos;s organization are listed. The server checks this again.
+      </p>
+      <FormFeedback error={form.error} success={form.success} />
+      <button
+        className="button button-small"
+        type="submit"
+        disabled={form.busy || ownerId === (lead.ownerId ?? '')}
+      >
+        {form.busy ? 'Saving…' : 'Save assignment'}
+      </button>
+    </form>
+  )
+}
+
+function StatusForm({ lead, onSaved }: { lead: Lead; onSaved: () => void }) {
+  const [status, setStatus] = useState<LeadStatus>(lead.status)
+  const form = useSubmit()
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (status === lead.status) return
+    const saved = await form.submit(() => updateLeadStatus(lead.id, status), 'Status saved.')
+    if (saved) onSaved()
+  }
+
+  return (
+    <form className="staff-form" onSubmit={(event) => void onSubmit(event)}>
+      <h2>Update status</h2>
+      <label htmlFor="lead-status">Status</label>
+      <select id="lead-status" value={status} onChange={(event) => setStatus(event.target.value as LeadStatus)}>
+        {LEAD_STATUSES.map((item) => (
+          <option key={item} value={item}>
+            {leadStatusLabel(item)}
+          </option>
+        ))}
+      </select>
+      <FormFeedback error={form.error} success={form.success} />
+      <button className="button button-small" type="submit" disabled={form.busy || status === lead.status}>
+        {form.busy ? 'Saving…' : 'Save status'}
+      </button>
+    </form>
+  )
+}
+
+function ActivityForm({ leadId, onSaved }: { leadId: string; onSaved: () => void }) {
+  const [type, setType] = useState('NOTE')
+  const [description, setDescription] = useState('')
+  const form = useSubmit()
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!isStaffActivityType(type)) return
+    if (!description.trim()) {
+      form.fail('Enter a description.')
+      return
+    }
+    const saved = await form.submit(
+      () => createLeadActivity(leadId, activityCreatePayload({ type, description })),
+      'Activity added.',
+    )
+    if (saved) {
+      setDescription('')
+      setType('NOTE')
+      onSaved()
+    }
+  }
+
+  return (
+    <form className="staff-form" onSubmit={(event) => void onSubmit(event)}>
+      <h2>Add activity</h2>
+      <label htmlFor="activity-type">Type</label>
+      <select id="activity-type" value={type} onChange={(event) => setType(event.target.value)}>
+        <option value="NOTE">Note</option>
+        <option value="EMAIL">Email</option>
+        <option value="CALL">Call</option>
+        <option value="MEETING">Meeting</option>
+      </select>
+      <label htmlFor="activity-description">Description</label>
+      <textarea
+        id="activity-description"
+        required
+        maxLength={10000}
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+      />
+      <FormFeedback error={form.error} success={form.success} />
+      <button className="button button-small" type="submit" disabled={form.busy}>
+        {form.busy ? 'Saving…' : 'Add activity'}
+      </button>
+    </form>
   )
 }

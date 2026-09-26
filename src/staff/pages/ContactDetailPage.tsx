@@ -1,23 +1,20 @@
 import { Link, useParams } from 'react-router'
 import { PageMeta } from '../../components/seo/PageMeta.tsx'
-import { fetchCompanies, fetchContacts, fetchLeads } from '../api/resources.ts'
+import { fetchContact, fetchLeads } from '../api/resources.ts'
 import { useStaffAuth } from '../auth/StaffAuthContext.ts'
-import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
+import { Pager } from '../components/Pager.tsx'
+import { usePagedList } from '../hooks/usePagedList.ts'
 import { useStaffQuery } from '../hooks/useStaffQuery.ts'
-import { organizationLabel } from '../lib/labels.ts'
-import { canReadCompanies, canReadLeads } from '../lib/permissions.ts'
+import { formatDate, leadStatusLabel, organizationLabel } from '../lib/labels.ts'
+import { canReadLeads } from '../lib/permissions.ts'
 
 export function ContactDetailPage() {
   const { id = '' } = useParams()
   const { session } = useStaffAuth()
-  const contacts = useStaffQuery('contact-detail', fetchContacts, () => false)
-  const companies = useStaffQuery('contact-companies', () => (canReadCompanies(session) ? fetchCompanies() : Promise.resolve([])), () => false)
-  const leads = useStaffQuery('contact-leads', () => (canReadLeads(session) ? fetchLeads() : Promise.resolve([])), () => false)
-  const contact = contacts.data?.find((item) => item.id === id)
-  const company = companies.data?.find((item) => item.id === contact?.companyId)
-  const relatedLeads = (leads.data ?? []).filter((lead) => lead.contactId === id)
+  const contact = useStaffQuery(`contact:${id}`, () => fetchContact(id), () => false)
+  const record = contact.data
 
   return (
     <section className="staff-page">
@@ -25,45 +22,78 @@ export function ContactDetailPage() {
       <p className="staff-kicker">
         <Link to="/staff/contacts">Contacts</Link>
       </p>
-      {contacts.status === 'loading' ? <LoadingState label="Loading contact" /> : null}
-      {contacts.status === 'error' ? (
-        <ErrorState message={contacts.error ?? 'Contacts could not be loaded.'} onRetry={contacts.reload} />
+      {contact.status === 'loading' ? <LoadingState label="Loading contact" /> : null}
+      {contact.status === 'error' ? (
+        <ErrorState message={contact.error ?? 'This contact is not available.'} onRetry={contact.reload} />
       ) : null}
-      {contacts.data && !contact ? <EmptyState title="Not available" message="That contact is not in your accessible records." /> : null}
-      {contact ? (
+      {record ? (
         <>
           <h1>
-            {contact.firstName} {contact.lastName}
+            {record.firstName} {record.lastName}
           </h1>
-          <p>{contact.email}</p>
-          <p>{contact.phone ?? 'No phone'}</p>
-          <p>{contact.jobTitle ?? 'No job title'}</p>
-          <p>{organizationLabel(contact.organizationId, session?.organizations ?? [])}</p>
-          {company ? (
-            <p>
-              Company <Link to={`/staff/companies/${company.id}`}>{company.name}</Link>
-            </p>
-          ) : (
-            <p>No company is linked.</p>
-          )}
-          {contact.notes ? <p className="staff-text">{contact.notes}</p> : null}
-          {canReadLeads(session) ? (
-            <>
-              <h2>Leads</h2>
-              {relatedLeads.length === 0 ? <p>No leads are linked to this contact.</p> : null}
-              <ul className="staff-list">
-                {relatedLeads.map((lead) => (
-                  <li key={lead.id}>
-                    <Link to={`/staff/leads/${lead.id}`}>
-                      {lead.name} · {lead.status}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
+          <dl className="staff-facts">
+            <div>
+              <dt>Email</dt>
+              <dd>{record.email}</dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>{record.phone ?? 'No phone'}</dd>
+            </div>
+            <div>
+              <dt>Job title</dt>
+              <dd>{record.jobTitle ?? 'No job title'}</dd>
+            </div>
+            <div>
+              <dt>Organization</dt>
+              <dd>{organizationLabel(record.organizationId, session?.organizations ?? [])}</dd>
+            </div>
+            <div>
+              <dt>Company</dt>
+              <dd>
+                {record.companyId && record.companyName ? (
+                  <Link to={`/staff/companies/${record.companyId}`}>{record.companyName}</Link>
+                ) : (
+                  'No company is linked'
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>{formatDate(record.createdAt)}</dd>
+            </div>
+          </dl>
+          {record.notes ? <p className="staff-text">{record.notes}</p> : null}
+          {canReadLeads(session) ? <ContactLeads contactId={record.id} /> : null}
         </>
       ) : null}
     </section>
+  )
+}
+
+function ContactLeads({ contactId }: { contactId: string }) {
+  const leads = usePagedList('contact-leads', { contactId }, fetchLeads)
+  return (
+    <>
+      <h2>Leads</h2>
+      {leads.status === 'loading' ? <LoadingState label="Loading leads" /> : null}
+      {leads.status === 'error' ? <ErrorState message={leads.error ?? 'Leads could not be loaded.'} onRetry={leads.reload} /> : null}
+      {leads.status === 'empty' ? <p>No leads are linked to this contact.</p> : null}
+      {leads.status === 'ready' && leads.data ? (
+        <>
+          <ul className="staff-list">
+            {leads.data.data.map((lead) => (
+              <li key={lead.id}>
+                <Link to={`/staff/leads/${lead.id}`}>
+                  <strong>{lead.name}</strong>
+                  <span>{leadStatusLabel(lead.status)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Pager meta={leads.data.meta} onPage={leads.setPage} label="Contact leads" />
+        </>
+      ) : null}
+    </>
   )
 }

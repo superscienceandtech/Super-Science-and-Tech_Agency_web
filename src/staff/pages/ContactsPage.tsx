@@ -1,57 +1,65 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { PageMeta } from '../../components/seo/PageMeta.tsx'
-import { createContact, fetchContacts } from '../api/resources.ts'
+import { createContact, fetchCompany, fetchContacts } from '../api/resources.ts'
 import { useStaffAuth } from '../auth/StaffAuthContext.ts'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { FormFeedback } from '../components/FormFeedback.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { OrganizationField } from '../components/OrganizationField.tsx'
 import { Pager } from '../components/Pager.tsx'
+import { usePagedList } from '../hooks/usePagedList.ts'
 import { useStaffQuery } from '../hooks/useStaffQuery.ts'
-import { userSafeError } from '../lib/errors.ts'
-import { filterByText, paginate } from '../lib/paging.ts'
+import { useSubmit } from '../hooks/useSubmit.ts'
+import { organizationLabel } from '../lib/labels.ts'
+import { isUuid, STAFF_SEARCH_MAX } from '../lib/paging.ts'
 import { organizationIdForCreate } from '../lib/payloads.ts'
-import { canCreateContacts } from '../lib/permissions.ts'
+import { canCreateContacts, canReadCompanies } from '../lib/permissions.ts'
+import { useOrganizationScope } from '../scope/OrganizationScopeContext.ts'
+import type { Company } from '../types.ts'
 
 export function ContactsPage() {
   const { session } = useStaffAuth()
-  const contacts = useStaffQuery('contacts', fetchContacts, (rows) => rows.length === 0)
-  const [query, setQuery] = useState('')
-  const [page, setPage] = useState(1)
+  const { organizationId: scope } = useOrganizationScope()
+  const [params] = useSearchParams()
+  const requestedCompany = params.get('companyId') ?? ''
+  const companyId = isUuid(requestedCompany) ? requestedCompany : ''
+  const organizations = session?.organizations ?? []
+  const [draft, setDraft] = useState('')
+  const [q, setQ] = useState('')
+  const contacts = usePagedList('contacts', { q, companyId, organizationId: scope }, fetchContacts)
+  const company = useStaffQuery<Company | null>(
+    `contacts-company:${companyId}`,
+    () => (companyId && canReadCompanies(session) ? fetchCompany(companyId) : Promise.resolve(null)),
+    () => false,
+  )
+
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [organizationId, setOrganizationId] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const organizations = session?.organizations ?? []
-  const view = paginate(
-    filterByText(contacts.data ?? [], query, (contact) => `${contact.firstName} ${contact.lastName} ${contact.email}`),
-    page,
-  )
+  const form = useSubmit()
 
   const onCreate = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy) return
-    setBusy(true)
-    setError(null)
-    try {
-      const scopedOrganizationId = organizationIdForCreate(organizations, organizationId)
-      await createContact({
-        firstName,
-        lastName,
-        email,
-        ...(scopedOrganizationId ? { organizationId: scopedOrganizationId } : {}),
-      })
+    const scopedOrganizationId = organizationIdForCreate(organizations, organizationId)
+    const created = await form.submit(
+      () =>
+        createContact({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: email.trim(),
+          ...(scopedOrganizationId ? { organizationId: scopedOrganizationId } : {}),
+        }),
+      'Contact created.',
+    )
+    if (created) {
       setFirstName('')
       setLastName('')
       setEmail('')
+      setOrganizationId('')
       contacts.reload()
-    } catch (caught) {
-      setError(userSafeError(caught))
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -60,39 +68,104 @@ export function ContactsPage() {
       <PageMeta path="/staff/contacts" />
       <p className="staff-kicker">Contacts</p>
       <h1>Contacts</h1>
+      {companyId ? (
+        <p className="staff-meta">
+          Showing contacts for {company.data ? company.data.name : 'one company'}.{' '}
+          <Link to="/staff/contacts">Show all contacts</Link>
+        </p>
+      ) : null}
+      <form
+        className="staff-filters"
+        role="search"
+        aria-label="Filter contacts"
+        onSubmit={(event) => {
+          event.preventDefault()
+          setQ(draft)
+        }}
+      >
+        <div className="staff-filter-grid">
+          <div>
+            <label htmlFor="contact-search">Search name, email or company</label>
+            <input
+              id="contact-search"
+              type="search"
+              maxLength={STAFF_SEARCH_MAX}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+          </div>
+        </div>
+        <div className="staff-actions">
+          <button className="button button-small" type="submit">
+            Search
+          </button>
+          <button
+            className="button button-small staff-button-secondary"
+            type="button"
+            onClick={() => {
+              setDraft('')
+              setQ('')
+            }}
+          >
+            Clear
+          </button>
+        </div>
+      </form>
       {contacts.status === 'loading' ? <LoadingState label="Loading contacts" /> : null}
       {contacts.status === 'error' ? (
         <ErrorState message={contacts.error ?? 'Contacts could not be loaded.'} onRetry={contacts.reload} />
       ) : null}
-      {contacts.status === 'empty' ? <EmptyState title="No contacts" message="No accessible contacts are recorded yet." /> : null}
-      <label htmlFor="contact-filter">Filter loaded records</label>
-      <input id="contact-filter" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} />
-      <ul className="staff-list">
-        {view.items.map((contact) => (
-          <li key={contact.id}>
-            <Link to={`/staff/contacts/${contact.id}`}>
-              <strong>
-                {contact.firstName} {contact.lastName}
-              </strong>
-              <span>{contact.email}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {view.total > 0 ? <Pager page={view.page} pages={view.pages} total={view.total} onPage={setPage} /> : null}
+      {contacts.status === 'empty' ? (
+        <EmptyState title="No matching contacts" message="No accessible contact matches these filters." />
+      ) : null}
+      {contacts.status === 'ready' && contacts.data ? (
+        <>
+          <ul className="staff-list">
+            {contacts.data.data.map((contact) => (
+              <li key={contact.id}>
+                <Link to={`/staff/contacts/${contact.id}`}>
+                  <strong>
+                    {contact.firstName} {contact.lastName}
+                  </strong>
+                  <span>
+                    {contact.email}
+                    {contact.companyName ? ` · ${contact.companyName}` : ''}
+                  </span>
+                  <span>{organizationLabel(contact.organizationId, organizations)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Pager meta={contacts.data.meta} onPage={contacts.setPage} label="Contacts" />
+        </>
+      ) : null}
       {canCreateContacts(session) ? (
         <form className="staff-form" onSubmit={(event) => void onCreate(event)}>
           <h2>New contact</h2>
           <label htmlFor="contact-first">First name</label>
-          <input id="contact-first" required value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+          <input
+            id="contact-first"
+            required
+            maxLength={120}
+            value={firstName}
+            onChange={(event) => setFirstName(event.target.value)}
+          />
           <label htmlFor="contact-last">Last name</label>
-          <input id="contact-last" value={lastName} onChange={(event) => setLastName(event.target.value)} />
+          <input id="contact-last" maxLength={120} value={lastName} onChange={(event) => setLastName(event.target.value)} />
           <label htmlFor="contact-email">Email</label>
-          <input id="contact-email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          <input
+            id="contact-email"
+            type="email"
+            required
+            maxLength={320}
+            autoComplete="off"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
           <OrganizationField organizations={organizations} value={organizationId} onChange={setOrganizationId} />
-          {error ? <p role="alert">{error}</p> : null}
-          <button className="button button-small" type="submit" disabled={busy}>
-            {busy ? 'Saving…' : 'Create contact'}
+          <FormFeedback error={form.error} success={form.success} />
+          <button className="button button-small" type="submit" disabled={form.busy}>
+            {form.busy ? 'Saving…' : 'Create contact'}
           </button>
         </form>
       ) : null}

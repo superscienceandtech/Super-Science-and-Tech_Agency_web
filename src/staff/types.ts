@@ -2,6 +2,7 @@ export type StaffPermission =
   | 'crm.leads.read'
   | 'crm.leads.create'
   | 'crm.leads.update'
+  | 'crm.leads.assign'
   | 'crm.companies.read'
   | 'crm.companies.create'
   | 'crm.contacts.read'
@@ -52,6 +53,9 @@ export type Lead = {
   timeline: string | null
   summary: string
   qualificationNotes: string | null
+  ownerId: string | null
+  ownerName: string | null
+  companyName: string | null
 }
 
 export type Company = {
@@ -79,7 +83,10 @@ export type Contact = {
   companyId: string | null
   jobTitle: string | null
   notes: string | null
+  companyName: string | null
 }
+
+export type ActivityActorKind = 'staff' | 'system' | 'unknown'
 
 export type Activity = {
   id: string
@@ -87,7 +94,40 @@ export type Activity = {
   type: ActivityType
   leadId: string
   description: string
-  createdBy: string
+  actorName: string | null
+  actorKind: ActivityActorKind
+}
+
+export type ActivityFeedItem = Activity & {
+  lead: { id: string; name: string; status: LeadStatus; organizationId: string | null }
+}
+
+export type StaffMembership = {
+  organizationId: string
+  name: string
+  slug: string
+  status: 'ACTIVE' | 'DISABLED'
+  accessible: boolean
+}
+
+export type AssignableStaff = {
+  id: string
+  displayName: string
+}
+
+export type DashboardSummary = {
+  organizationId: string | null
+  leads: {
+    total: number
+    byStatus: Record<LeadStatus, number>
+    assigned: number
+    unassigned: number
+    mine: number
+  }
+  companies: number | null
+  contacts: number | null
+  recentLeads: Lead[]
+  recentActivities: ActivityFeedItem[] | null
 }
 
 export type StaffDirectoryEntry = {
@@ -100,12 +140,18 @@ export type StaffDirectoryEntry = {
   lastLoginAt: string | null
   roles: StaffRole[]
   permissions?: StaffPermission[]
+  organizations?: StaffMembership[]
 }
 
 export type PageMeta = {
   page: number
   limit: number
   total: number
+}
+
+export type Paged<T> = {
+  data: T[]
+  meta: PageMeta
 }
 
 export type ApiErrorBody = {

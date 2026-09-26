@@ -44,6 +44,62 @@ export async function listOrganizationsForStaff(db: Db, staffUserId: string): Pr
   return result.rows.map(mapOrganization)
 }
 
+export type StaffMembership = {
+  organizationId: string
+  name: string
+  slug: string
+  status: Organization['status']
+  accessible: boolean
+}
+
+type MembershipRow = {
+  staff_user_id: string
+  organization_id: string
+  name: string
+  slug: string
+  status: Organization['status']
+}
+
+function mapMembership(row: MembershipRow): StaffMembership {
+  return {
+    organizationId: row.organization_id,
+    name: row.name,
+    slug: row.slug,
+    status: row.status,
+    accessible: row.status === 'ACTIVE',
+  }
+}
+
+const MEMBERSHIP_SELECT = `SELECT suo.staff_user_id, o.id AS organization_id, o.name, o.slug, o.status
+  FROM staff_user_organizations suo
+  JOIN organizations o ON o.id = suo.organization_id`
+
+export async function listStaffMemberships(db: Db, staffUserId: string): Promise<StaffMembership[]> {
+  const result = await db.query<MembershipRow>(
+    `${MEMBERSHIP_SELECT} WHERE suo.staff_user_id = $1 ORDER BY o.name, o.id`,
+    [staffUserId],
+  )
+  return result.rows.map(mapMembership)
+}
+
+export async function listMembershipsForStaffUsers(
+  db: Db,
+  staffUserIds: string[],
+): Promise<Map<string, StaffMembership[]>> {
+  const map = new Map<string, StaffMembership[]>()
+  if (staffUserIds.length === 0) return map
+  const result = await db.query<MembershipRow>(
+    `${MEMBERSHIP_SELECT} WHERE suo.staff_user_id = ANY($1::uuid[]) ORDER BY o.name, o.id`,
+    [staffUserIds],
+  )
+  for (const row of result.rows) {
+    const list = map.get(row.staff_user_id) ?? []
+    list.push(mapMembership(row))
+    map.set(row.staff_user_id, list)
+  }
+  return map
+}
+
 export async function insertStaffOrganization(db: Db, staffUserId: string, organizationId: string): Promise<void> {
   await db.query(
     `INSERT INTO staff_user_organizations (staff_user_id, organization_id)

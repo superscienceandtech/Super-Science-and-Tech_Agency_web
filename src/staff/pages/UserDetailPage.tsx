@@ -52,8 +52,39 @@ export function UserDetailPage() {
           <h1>{record.displayName}</h1>
           <p>{record.email}</p>
           <p>
-            <StatusBadge label={record.status === 'ACTIVE' ? 'Active' : 'Disabled'} /> Last sign-in {formatDate(record.lastLoginAt)}
+            <StatusBadge label={record.status === 'ACTIVE' ? 'Active' : 'Disabled'} /> Last sign-in{' '}
+            {record.lastLoginAt ? formatDate(record.lastLoginAt) : 'never'}
           </p>
+          {record.organizations ? (
+            <>
+              <h2>Organizations</h2>
+              {record.organizations.length === 0 ? <p>No organization membership.</p> : null}
+              <ul className="staff-list">
+                {record.organizations.map((membership) => (
+                  <li key={membership.organizationId} className="staff-list-item">
+                    <strong>{membership.name}</strong>
+                    <span>
+                      {membership.slug} · <StatusBadge label={membership.accessible ? 'Active' : 'Disabled'} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {record.permissions ? (
+            <>
+              <h2>Effective permissions</h2>
+              <p className="staff-meta">Derived from the assigned roles. Permissions cannot be edited individually.</p>
+              {record.permissions.length === 0 ? <p>No permissions.</p> : null}
+              <ul className="staff-tag-list">
+                {record.permissions.map((permission) => (
+                  <li key={permission}>
+                    <code>{permission}</code>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
           <h2>Roles</h2>
           {record.roles.length === 0 ? <p>No role is assigned.</p> : null}
           <ul className="staff-list">

@@ -1,18 +1,63 @@
 import { recordIsVisible, type CrmScope } from '../auth/crmScope.ts'
 import type { Pool, PoolClient } from '../db/pool.ts'
-import type { Contact } from '../domain/types.ts'
-import { mapContact } from './mappers.ts'
+import type { Contact, ContactView } from '../domain/types.ts'
+import { addScope, containsPattern, pageSql, SqlWhere, type PageInput, type PageResult } from './crmQuery.ts'
+import { mapContact, mapContactView } from './mappers.ts'
 
 type Db = Pool | PoolClient
 
-export async function listContacts(db: Db, scope: CrmScope): Promise<Contact[]> {
-  const result = await db.query(
-    `SELECT * FROM contacts
-     WHERE organization_id IS NULL OR organization_id = ANY($1::uuid[])
-     ORDER BY created_at DESC`,
-    [scope.organizationIds],
+export type ContactListFilters = {
+  q?: string
+  organizationId?: string
+  companyId?: string
+}
+
+const CONTACT_VIEW_FROM = 'FROM contacts ct LEFT JOIN companies co ON co.id = ct.company_id'
+
+export async function listContactsPage(
+  db: Db,
+  scope: CrmScope,
+  filters: ContactListFilters,
+  page: PageInput,
+): Promise<PageResult<ContactView>> {
+  const where = new SqlWhere()
+  addScope(where, scope, 'ct.organization_id', filters.organizationId)
+  if (filters.q) {
+    const pattern = where.param(containsPattern(filters.q))
+    where.add(
+      `((ct.first_name || ' ' || ct.last_name) ILIKE ${pattern} ESCAPE '\\' OR ct.email ILIKE ${pattern} ESCAPE '\\' OR co.name ILIKE ${pattern} ESCAPE '\\')`,
+    )
+  }
+  if (filters.companyId) where.add(`ct.company_id = ${where.param(filters.companyId)}::uuid`)
+  const countParams = [...where.params]
+  const count = await db.query<{ total: string }>(
+    `SELECT count(*)::text AS total ${CONTACT_VIEW_FROM} ${where.toSql()}`,
+    countParams,
   )
-  return result.rows.map(mapContact)
+  const limit = pageSql(where, page)
+  const result = await db.query(
+    `SELECT ct.*, co.name AS company_name ${CONTACT_VIEW_FROM} ${where.toSql()}
+     ORDER BY ct.created_at DESC, ct.id DESC ${limit}`,
+    where.params,
+  )
+  return { rows: result.rows.map(mapContactView), total: Number(count.rows[0]?.total ?? 0) }
+}
+
+export async function countContacts(db: Db, scope: CrmScope, organizationId: string | undefined): Promise<number> {
+  const where = new SqlWhere()
+  addScope(where, scope, 'ct.organization_id', organizationId)
+  const result = await db.query<{ total: string }>(
+    `SELECT count(*)::text AS total FROM contacts ct ${where.toSql()}`,
+    where.params,
+  )
+  return Number(result.rows[0]?.total ?? 0)
+}
+
+export async function getContactViewById(db: Db, id: string, scope: CrmScope): Promise<ContactView | undefined> {
+  const result = await db.query(`SELECT ct.*, co.name AS company_name ${CONTACT_VIEW_FROM} WHERE ct.id = $1`, [id])
+  const contact = result.rows[0] ? mapContactView(result.rows[0]) : undefined
+  if (!contact || !recordIsVisible(scope, contact.organizationId)) return undefined
+  return contact
 }
 
 export async function getContactById(db: Db, id: string, scope?: CrmScope): Promise<Contact | undefined> {

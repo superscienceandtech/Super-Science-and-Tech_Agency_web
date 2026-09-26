@@ -1,11 +1,13 @@
 import type { z } from 'zod'
 import { validationError } from './errors.ts'
 
-export function parseOrThrow<T>(schema: z.ZodType<T>, value: unknown): T {
+export const QUERY_INVALID = 'The query parameters are invalid.'
+
+export function parseOrThrow<T>(schema: z.ZodType<T>, value: unknown, message = 'The request body is invalid.'): T {
   const result = schema.safeParse(value)
   if (result.success) return result.data
   throw validationError(
-    'The request body is invalid.',
+    message,
     result.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
   )
 }

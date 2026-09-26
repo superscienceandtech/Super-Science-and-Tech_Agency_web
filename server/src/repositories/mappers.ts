@@ -1,9 +1,12 @@
 import type {
   Activity,
+  ActivityFeedItem,
   ActivityType,
   Company,
   Contact,
+  ContactView,
   Lead,
+  LeadView,
   LeadSource,
   LeadStatus,
   Organization,
@@ -100,6 +103,14 @@ type ActivityRow = {
   lead_id: string
   description: string
   created_by: string
+  actor_staff_user_id?: string | null
+  actor_name?: string | null
+}
+
+type ActivityFeedRow = ActivityRow & {
+  lead_name: string
+  lead_status: LeadStatus
+  lead_organization_id: string | null
 }
 
 const iso = (value: Date) => value.toISOString()
@@ -197,12 +208,41 @@ export function mapInquiry(row: InquiryRow): ProjectInquiry {
 }
 
 export function mapActivity(row: ActivityRow): Activity {
+  const actorName = row.actor_name ?? null
   return {
     id: row.id,
     createdAt: iso(row.created_at),
     type: row.type,
     leadId: row.lead_id,
     description: row.description,
-    createdBy: row.created_by,
+    actorName,
+    actorKind: actorName ? 'staff' : row.created_by === 'system' && !row.actor_staff_user_id ? 'system' : 'unknown',
+  }
+}
+
+export function mapActivityFeedItem(row: ActivityFeedRow): ActivityFeedItem {
+  return {
+    ...mapActivity(row),
+    lead: {
+      id: row.lead_id,
+      name: row.lead_name,
+      status: row.lead_status,
+      organizationId: row.lead_organization_id,
+    },
+  }
+}
+
+export function mapLeadView(row: LeadRow & { company_name?: string | null; owner_name?: string | null }): LeadView {
+  return {
+    ...mapLead(row),
+    companyName: row.company_name ?? null,
+    ownerName: row.owner_name ?? null,
+  }
+}
+
+export function mapContactView(row: ContactRow & { company_name?: string | null }): ContactView {
+  return {
+    ...mapContact(row),
+    companyName: row.company_name ?? null,
   }
 }

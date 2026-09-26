@@ -37,6 +37,12 @@ export function errorHandler(env: string) {
     }
 
     const code = isRecord(error) && 'code' in error ? String(error.code) : ''
+    if (code === '23505') {
+      res.status(409).json({
+        error: { code: 'CONFLICT', message: 'The request conflicts with stored records.' },
+      })
+      return
+    }
     if (code.startsWith('23')) {
       res.status(400).json({
         error: { code: 'CONSTRAINT_VIOLATION', message: 'The request conflicts with stored records.' },
@@ -54,13 +60,12 @@ export function errorHandler(env: string) {
       requestId: req.requestId,
       route: req.originalUrl.split('?')[0] ?? req.path,
       status: 500,
+      errorName: error instanceof Error ? error.name : typeof error,
+      ...(env === 'production' || !(error instanceof Error) ? {} : { errorMessage: error.message.slice(0, 500) }),
     })
 
     res.status(500).json({
-      error: {
-        code: 'INTERNAL_ERROR',
-        message: env === 'production' ? 'An unexpected error occurred.' : error instanceof Error ? error.message : 'Unknown error',
-      },
+      error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred.' },
     })
   }
 }

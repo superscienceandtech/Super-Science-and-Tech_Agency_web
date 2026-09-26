@@ -2,6 +2,7 @@ export const PERMISSIONS = [
   'crm.leads.read',
   'crm.leads.create',
   'crm.leads.update',
+  'crm.leads.assign',
   'crm.companies.read',
   'crm.companies.create',
   'crm.contacts.read',

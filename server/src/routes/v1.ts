@@ -5,6 +5,7 @@ import { activityController } from '../controllers/activityController.ts'
 import { authController } from '../controllers/authController.ts'
 import { companyController } from '../controllers/companyController.ts'
 import { contactController } from '../controllers/contactController.ts'
+import { dashboardController } from '../controllers/dashboardController.ts'
 import { healthController } from '../controllers/healthController.ts'
 import { inquiryController } from '../controllers/inquiryController.ts'
 import { leadController } from '../controllers/leadController.ts'
@@ -47,6 +48,7 @@ export function createV1Router(
   const activities = activityController(pool)
   const staff = staffController(pool)
   const organizations = organizationController(pool)
+  const dashboard = dashboardController(pool)
   const clientAuth = clientAuthController(pool, env, options.passwordResetDelivery)
   const clientProjects = clientProjectController(pool)
   const clientDocuments = clientDocumentController(pool, options.storage, env.STORAGE_MAX_BYTES)
@@ -200,6 +202,13 @@ export function createV1Router(
 
   const staffAuth = requireStaffAuth(pool, env)
   router.use(staffGuard(options.staffRoutesEnabled))
+  router.get(
+    '/staff/dashboard/summary',
+    staffAuth,
+    requirePermission(pool, 'crm.leads.read'),
+    asyncHandler(dashboard.summary),
+  )
+  router.get('/staff/organizations', staffAuth, asyncHandler(staff.myOrganizations))
   router.get('/leads', staffAuth, requirePermission(pool, 'crm.leads.read'), asyncHandler(leads.list))
   router.get('/leads/:id', staffAuth, requirePermission(pool, 'crm.leads.read'), asyncHandler(leads.get))
   router.post('/leads', staffAuth, requirePermission(pool, 'crm.leads.create'), csrf, asyncHandler(leads.create))
@@ -210,7 +219,21 @@ export function createV1Router(
     csrf,
     asyncHandler(leads.patch),
   )
+  router.get(
+    '/leads/:id/assignees',
+    staffAuth,
+    requirePermission(pool, 'crm.leads.assign'),
+    asyncHandler(leads.assignees),
+  )
+  router.patch(
+    '/leads/:id/assignment',
+    staffAuth,
+    requirePermission(pool, 'crm.leads.assign'),
+    csrf,
+    asyncHandler(leads.assign),
+  )
   router.get('/companies', staffAuth, requirePermission(pool, 'crm.companies.read'), asyncHandler(companies.list))
+  router.get('/companies/:id', staffAuth, requirePermission(pool, 'crm.companies.read'), asyncHandler(companies.get))
   router.post(
     '/companies',
     staffAuth,
@@ -219,6 +242,8 @@ export function createV1Router(
     asyncHandler(companies.create),
   )
   router.get('/contacts', staffAuth, requirePermission(pool, 'crm.contacts.read'), asyncHandler(contacts.list))
+  router.get('/contacts/:id', staffAuth, requirePermission(pool, 'crm.contacts.read'), asyncHandler(contacts.get))
+  router.get('/activities', staffAuth, requirePermission(pool, 'crm.activities.read'), asyncHandler(activities.feed))
   router.post(
     '/contacts',
     staffAuth,

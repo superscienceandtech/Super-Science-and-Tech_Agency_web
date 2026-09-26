@@ -5,57 +5,72 @@ import { createLead, fetchLeads } from '../api/resources.ts'
 import { useStaffAuth } from '../auth/StaffAuthContext.ts'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { FormFeedback } from '../components/FormFeedback.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { OrganizationField } from '../components/OrganizationField.tsx'
 import { Pager } from '../components/Pager.tsx'
 import { StatusBadge } from '../components/StatusBadge.tsx'
-import { useStaffQuery } from '../hooks/useStaffQuery.ts'
+import { usePagedList } from '../hooks/usePagedList.ts'
+import { useSubmit } from '../hooks/useSubmit.ts'
 import { formatDate, leadStatusLabel, organizationLabel } from '../lib/labels.ts'
-import { filterByText, paginate } from '../lib/paging.ts'
-import { organizationIdForCreate } from '../lib/payloads.ts'
+import { STAFF_SEARCH_MAX } from '../lib/paging.ts'
+import { LEAD_STATUSES, organizationIdForCreate } from '../lib/payloads.ts'
 import { canCreateLeads } from '../lib/permissions.ts'
-import { userSafeError } from '../lib/errors.ts'
+import { useOrganizationScope } from '../scope/OrganizationScopeContext.ts'
+
+type LeadFilters = { q: string; status: string; owner: string; createdFrom: string; createdTo: string }
+const EMPTY_FILTERS: LeadFilters = { q: '', status: '', owner: '', createdFrom: '', createdTo: '' }
 
 export function LeadsPage() {
   const { session } = useStaffAuth()
-  const leads = useStaffQuery('leads', fetchLeads, (rows) => rows.length === 0)
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState('')
-  const [page, setPage] = useState(1)
+  const { organizationId: scope } = useOrganizationScope()
+  const organizations = session?.organizations ?? []
+  const [draft, setDraft] = useState<LeadFilters>(EMPTY_FILTERS)
+  const [filters, setFilters] = useState<LeadFilters>(EMPTY_FILTERS)
+  const [filterError, setFilterError] = useState<string | null>(null)
+  const leads = usePagedList('leads', { ...filters, organizationId: scope }, fetchLeads)
+
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [summary, setSummary] = useState('')
   const [organizationId, setOrganizationId] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const organizations = session?.organizations ?? []
+  const form = useSubmit()
 
-  const filtered = filterByText(leads.data ?? [], `${query} ${status}`, (lead) =>
-    [lead.name, lead.email, lead.status, lead.source].join(' '),
-  ).filter((lead) => (status ? lead.status === status : true))
-  const view = paginate(filtered, page)
+  const applyFilters = (event: FormEvent) => {
+    event.preventDefault()
+    if (draft.createdFrom && draft.createdTo && draft.createdFrom > draft.createdTo) {
+      setFilterError('The start date must be on or before the end date.')
+      return
+    }
+    setFilterError(null)
+    setFilters(draft)
+  }
+
+  const resetFilters = () => {
+    setFilterError(null)
+    setDraft(EMPTY_FILTERS)
+    setFilters(EMPTY_FILTERS)
+  }
 
   const onCreate = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy) return
-    setBusy(true)
-    setError(null)
-    try {
-      const scopedOrganizationId = organizationIdForCreate(organizations, organizationId)
-      await createLead({
-        name,
-        email,
-        summary,
-        ...(scopedOrganizationId ? { organizationId: scopedOrganizationId } : {}),
-      })
+    const scopedOrganizationId = organizationIdForCreate(organizations, organizationId)
+    const created = await form.submit(
+      () =>
+        createLead({
+          name: name.trim(),
+          email: email.trim(),
+          summary: summary.trim(),
+          ...(scopedOrganizationId ? { organizationId: scopedOrganizationId } : {}),
+        }),
+      'Lead created.',
+    )
+    if (created) {
       setName('')
       setEmail('')
       setSummary('')
+      setOrganizationId('')
       leads.reload()
-    } catch (caught) {
-      setError(userSafeError(caught))
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -64,62 +79,132 @@ export function LeadsPage() {
       <PageMeta path="/staff/leads" />
       <p className="staff-kicker">Leads</p>
       <h1>Leads</h1>
-      <p className="staff-lede">The list is the set your account can access, including unassigned intake.</p>
-      <div className="staff-filters">
-        <label htmlFor="lead-filter">Filter loaded records</label>
-        <input id="lead-filter" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} />
-        <label htmlFor="lead-status-filter">Status</label>
-        <select id="lead-status-filter" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
-          <option value="">All statuses</option>
-          {['NEW', 'CONTACTED', 'QUALIFIED', 'DISCOVERY', 'PROPOSAL', 'WON', 'LOST'].map((item) => (
-            <option key={item} value={item}>
-              {leadStatusLabel(item as 'NEW')}
-            </option>
-          ))}
-        </select>
-      </div>
+      <p className="staff-lede">Search and filters run on the server against the leads your account can access.</p>
+      <form className="staff-filters" role="search" aria-label="Filter leads" onSubmit={applyFilters}>
+        <div className="staff-filter-grid">
+          <div>
+            <label htmlFor="lead-search">Search name, email or company</label>
+            <input
+              id="lead-search"
+              type="search"
+              maxLength={STAFF_SEARCH_MAX}
+              value={draft.q}
+              onChange={(event) => setDraft({ ...draft, q: event.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor="lead-status-filter">Status</label>
+            <select
+              id="lead-status-filter"
+              value={draft.status}
+              onChange={(event) => setDraft({ ...draft, status: event.target.value })}
+            >
+              <option value="">All statuses</option>
+              {LEAD_STATUSES.map((item) => (
+                <option key={item} value={item}>
+                  {leadStatusLabel(item)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="lead-owner-filter">Owner</label>
+            <select id="lead-owner-filter" value={draft.owner} onChange={(event) => setDraft({ ...draft, owner: event.target.value })}>
+              <option value="">Anyone</option>
+              <option value="me">Assigned to me</option>
+              <option value="unassigned">Unassigned</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="lead-from">Created from</label>
+            <input
+              id="lead-from"
+              type="date"
+              value={draft.createdFrom}
+              onChange={(event) => setDraft({ ...draft, createdFrom: event.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor="lead-to">Created to</label>
+            <input
+              id="lead-to"
+              type="date"
+              value={draft.createdTo}
+              onChange={(event) => setDraft({ ...draft, createdTo: event.target.value })}
+            />
+          </div>
+        </div>
+        {filterError ? (
+          <p className="staff-inline-error" role="alert">
+            {filterError}
+          </p>
+        ) : null}
+        <div className="staff-actions">
+          <button className="button button-small" type="submit">
+            Apply filters
+          </button>
+          <button className="button button-small staff-button-secondary" type="button" onClick={resetFilters}>
+            Clear
+          </button>
+        </div>
+      </form>
       {leads.status === 'loading' ? <LoadingState label="Loading leads" /> : null}
       {leads.status === 'error' ? <ErrorState message={leads.error ?? 'Leads could not be loaded.'} onRetry={leads.reload} /> : null}
-      {leads.status === 'empty' ? <EmptyState title="No leads" message="No accessible leads are recorded yet." /> : null}
-      {leads.status === 'ready' && view.total === 0 ? (
-        <EmptyState title="No matching leads" message="No loaded lead matches this filter." />
+      {leads.status === 'empty' ? (
+        <EmptyState title="No matching leads" message="No accessible lead matches these filters." />
       ) : null}
-      {view.total > 0 ? (
+      {leads.status === 'ready' && leads.data ? (
         <>
           <ul className="staff-list">
-            {view.items.map((lead) => (
+            {leads.data.data.map((lead) => (
               <li key={lead.id}>
                 <Link to={`/staff/leads/${lead.id}`}>
                   <strong>{lead.name}</strong>
-                  <span>{lead.email}</span>
+                  <span>
+                    {lead.email}
+                    {lead.companyName ? ` · ${lead.companyName}` : ''}
+                  </span>
                   <span>
                     <StatusBadge label={leadStatusLabel(lead.status)} /> {organizationLabel(lead.organizationId, organizations)} ·{' '}
-                    {formatDate(lead.createdAt)}
+                    {lead.ownerName ? `Assigned to ${lead.ownerName}` : 'Unassigned'} · {formatDate(lead.createdAt)}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
-          <Pager page={view.page} pages={view.pages} total={view.total} onPage={setPage} />
+          <Pager meta={leads.data.meta} onPage={leads.setPage} label="Leads" />
         </>
       ) : null}
       {canCreateLeads(session) ? (
         <form className="staff-form" onSubmit={(event) => void onCreate(event)}>
           <h2>New lead</h2>
           <label htmlFor="lead-name">Name</label>
-          <input id="lead-name" required value={name} onChange={(event) => setName(event.target.value)} />
+          <input id="lead-name" required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />
           <label htmlFor="lead-email">Email</label>
-          <input id="lead-email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          <input
+            id="lead-email"
+            type="email"
+            required
+            maxLength={320}
+            autoComplete="off"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
           <label htmlFor="lead-summary">Summary</label>
-          <textarea id="lead-summary" required value={summary} onChange={(event) => setSummary(event.target.value)} />
+          <textarea
+            id="lead-summary"
+            required
+            maxLength={20000}
+            value={summary}
+            onChange={(event) => setSummary(event.target.value)}
+          />
           <OrganizationField organizations={organizations} value={organizationId} onChange={setOrganizationId} />
-          {error ? <p role="alert">{error}</p> : null}
-          <button className="button button-small" type="submit" disabled={busy}>
-            {busy ? 'Saving…' : 'Create lead'}
+          <FormFeedback error={form.error} success={form.success} />
+          <button className="button button-small" type="submit" disabled={form.busy}>
+            {form.busy ? 'Saving…' : 'Create lead'}
           </button>
         </form>
       ) : null}
     </section>
   )
 }
-

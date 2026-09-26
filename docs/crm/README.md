@@ -43,7 +43,9 @@ Staff CRM routes exist so the domain can be exercised. They require staff authen
 
 Contact email is unique per organization, plus once in the unassigned intake pool (`organization_id IS NULL`). Public intake only matches unassigned contacts. The same email may exist in two tenants.
 
-`owner_id` on leads is still a nullable UUID. It is not a tenant boundary and is not a foreign key to `staff_users`.
+`owner_id` on leads is a nullable foreign key to `staff_users` with `ON DELETE SET NULL` (migration `009`). It records who is responsible for the lead. It is not a tenant boundary. It is set only through `PATCH /api/v1/leads/:id/assignment`.
+
+Activities store `actor_staff_user_id` when a staff user created them. Intake-created activities have no actor and are shown as "System".
 
 ## Lead lifecycle
 
@@ -51,7 +53,7 @@ This is an initial, extensible list — not a finished sales process:
 
 `NEW → CONTACTED → QUALIFIED → DISCOVERY → PROPOSAL → WON | LOST`
 
-P4 does not enforce transition rules. A second website inquiry from an email that already has an open (not WON/LOST) lead attaches to that lead and adds an activity.
+These seven values are the only accepted statuses. P4 does not enforce transition rules. A second website inquiry from an email that already has an open (not WON/LOST) lead attaches to that lead and adds an activity.
 
 ## Inquiry flow
 
@@ -101,16 +103,40 @@ Base: `/api/v1`
 | POST | `/api/v1/organizations` | `staff.users.manage` |
 | POST | `/api/v1/staff/users/:id/organizations` | `staff.users.manage` |
 | DELETE | `/api/v1/staff/users/:id/organizations/:organizationId` | `staff.users.manage` |
+| GET | `/api/v1/staff/organizations` | Staff session. The caller's own memberships, including disabled ones. |
+| GET | `/api/v1/staff/dashboard/summary` | `crm.leads.read` + organization scope |
 | GET | `/api/v1/leads` | Authenticated + `crm.leads.read` + organization scope |
 | GET | `/api/v1/leads/:id` | `crm.leads.read` |
 | POST | `/api/v1/leads` | `crm.leads.create` |
 | PATCH | `/api/v1/leads/:id` | `crm.leads.update` |
+| GET | `/api/v1/leads/:id/assignees` | `crm.leads.assign` |
+| PATCH | `/api/v1/leads/:id/assignment` | `crm.leads.assign` |
 | GET | `/api/v1/companies` | `crm.companies.read` |
+| GET | `/api/v1/companies/:id` | `crm.companies.read` |
 | POST | `/api/v1/companies` | `crm.companies.create` |
 | GET | `/api/v1/contacts` | `crm.contacts.read` |
+| GET | `/api/v1/contacts/:id` | `crm.contacts.read` |
 | POST | `/api/v1/contacts` | `crm.contacts.create` |
+| GET | `/api/v1/activities` | `crm.activities.read`. Feed across accessible leads, newest first. |
 | GET | `/api/v1/leads/:id/activities` | `crm.activities.read` |
 | POST | `/api/v1/leads/:id/activities` | `crm.activities.create` |
+
+`crm.leads.assign` belongs to `SALES`, `MANAGER` and `ADMIN`.
+
+List responses are paged:
+
+```json
+{ "data": [], "meta": { "page": 1, "limit": 20, "total": 0 } }
+```
+
+`limit` defaults to 20 and cannot exceed 100. Search, filters and the organization context run on the server. Query parameters, scope rules and audit events are listed in [docs/security/staff-api.md](../security/staff-api.md).
+
+P11 contract changes:
+
+- Lead create no longer accepts `ownerId`. Use the assignment route.
+- Activity create no longer accepts `createdBy`. Activity responses carry `actorName` and `actorKind` (`staff`, `system` or `unknown`) instead of `createdBy`. Actor ids are not returned.
+- Leads include `ownerName` and `companyName`. Contacts include `companyName`.
+- A duplicate contact email in the same scope returns `409 CONFLICT` instead of `400`.
 
 Error contract:
 
@@ -118,7 +144,7 @@ Error contract:
 { "error": { "code": "VALIDATION_ERROR", "message": "...", "details": [] } }
 ```
 
-Production 500s do not include stack traces, SQL, or filesystem paths.
+Statuses used: 400, 401, 403, 404, 409, 429, 500 and 503. A 500 always carries the generic message "An unexpected error occurred." Responses do not include stack traces, SQL, filesystem paths, storage credentials or connection details.
 
 ## Local setup
 

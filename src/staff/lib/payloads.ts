@@ -1,4 +1,12 @@
-import type { LeadStatus } from '../types.ts'
+import type { ActivityType, LeadStatus } from '../types.ts'
+
+export const LEAD_STATUSES: readonly LeadStatus[] = ['NEW', 'CONTACTED', 'QUALIFIED', 'DISCOVERY', 'PROPOSAL', 'WON', 'LOST']
+
+export const ACTIVITY_TYPES: readonly ActivityType[] = ['NOTE', 'EMAIL', 'CALL', 'MEETING', 'STATUS_CHANGE']
+
+export function assignmentPayload(ownerId: string) {
+  return { ownerId: ownerId === '' ? null : ownerId }
+}
 
 const STAFF_ACTIVITY_TYPES = ['NOTE', 'EMAIL', 'CALL', 'MEETING'] as const
 
