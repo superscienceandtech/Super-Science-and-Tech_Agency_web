@@ -37,5 +37,10 @@ export function useSubmit() {
     setError(message)
   }, [])
 
-  return { busy, error, success, submit, fail }
+  const reset = useCallback(() => {
+    setSuccess(null)
+    setError(null)
+  }, [])
+
+  return { busy, error, success, submit, fail, reset }
 }

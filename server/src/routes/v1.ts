@@ -27,6 +27,7 @@ import { createRateLimiter } from '../middleware/rateLimit.ts'
 import { staffGuard } from '../middleware/staffGuard.ts'
 import type { PasswordResetDelivery } from '../client/passwordResetDelivery.ts'
 import type { StorageProvider } from '../storage/types.ts'
+import { registerClientCommercialRoutes, registerStaffCommercialRoutes } from './commercial.ts'
 
 export function createV1Router(
   pool: Pool,
@@ -199,9 +200,11 @@ export function createV1Router(
     csrf,
     asyncHandler(clientMessages.createMessage),
   )
+  registerClientCommercialRoutes(router, pool, clientAuthRequired)
 
   const staffAuth = requireStaffAuth(pool, env)
   router.use(staffGuard(options.staffRoutesEnabled))
+  registerStaffCommercialRoutes(router, pool, staffAuth, csrf)
   router.get(
     '/staff/dashboard/summary',
     staffAuth,

@@ -1,4 +1,4 @@
-import type { Pool } from '../db/pool.ts'
+import type { Pool, PoolClient } from '../db/pool.ts'
 import { recordAudit } from './audit.ts'
 
 export type StaffActor = {
@@ -17,9 +17,29 @@ export type StaffAuditAction =
   | 'STAFF_ROLE_REMOVED'
   | 'STAFF_DISABLED'
   | 'STAFF_ENABLED'
+  | 'COMMERCIAL_ACCOUNT_CREATED'
+  | 'COMMERCIAL_ACCOUNT_UPDATED'
+  | 'PROPOSAL_CREATED'
+  | 'PROPOSAL_UPDATED'
+  | 'PROPOSAL_SENT'
+  | 'PROPOSAL_ACCEPTED'
+  | 'PROPOSAL_REJECTED'
+  | 'CONTRACT_CREATED'
+  | 'CONTRACT_UPDATED'
+  | 'CONTRACT_ACTIVATED'
+  | 'INVOICE_CREATED'
+  | 'INVOICE_UPDATED'
+  | 'INVOICE_ISSUED'
+  | 'INVOICE_VOIDED'
+  | 'PAYMENT_CREATED'
+  | 'PAYMENT_SUCCEEDED'
+  | 'PAYMENT_FAILED'
+  | 'PAYMENT_CANCELLED'
+  | 'PAYMENT_REFUNDED'
 
+/** Pass a transaction client to make the audit row commit or roll back with the change it records. */
 export function recordStaffAudit(
-  pool: Pool,
+  db: Pool | PoolClient,
   actor: StaffActor,
   event: {
     action: StaffAuditAction
@@ -29,7 +49,7 @@ export function recordStaffAudit(
     metadata?: Record<string, string | number | boolean | null>
   },
 ): Promise<void> {
-  return recordAudit(pool, {
+  return recordAudit(db, {
     actorType: 'STAFF',
     actorId: actor.staffUserId,
     organizationId: event.organizationId ?? null,

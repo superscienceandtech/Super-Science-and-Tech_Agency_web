@@ -15,6 +15,18 @@ import { OrganizationsPage } from './pages/OrganizationsPage.tsx'
 import { StaffNotFoundPage } from './pages/StaffNotFoundPage.tsx'
 import { UserDetailPage } from './pages/UserDetailPage.tsx'
 import { UsersPage } from './pages/UsersPage.tsx'
+import { RequirePermission } from './commercial/components/RequirePermission.tsx'
+import { AccountDetailPage } from './pages/commercial/AccountDetailPage.tsx'
+import { AccountsPage } from './pages/commercial/AccountsPage.tsx'
+import { CommercialDashboardPage } from './pages/commercial/CommercialDashboardPage.tsx'
+import { ContractDetailPage } from './pages/commercial/ContractDetailPage.tsx'
+import { ContractsPage } from './pages/commercial/ContractsPage.tsx'
+import { InvoiceDetailPage } from './pages/commercial/InvoiceDetailPage.tsx'
+import { InvoicesPage } from './pages/commercial/InvoicesPage.tsx'
+import { PaymentDetailPage } from './pages/commercial/PaymentDetailPage.tsx'
+import { PaymentsPage } from './pages/commercial/PaymentsPage.tsx'
+import { ProposalDetailPage } from './pages/commercial/ProposalDetailPage.tsx'
+import { ProposalsPage } from './pages/commercial/ProposalsPage.tsx'
 
 export function StaffApp() {
   return (
@@ -34,6 +46,17 @@ export function StaffApp() {
             <Route path="organizations" element={<OrganizationsPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="users/:id" element={<UserDetailPage />} />
+            <Route path="commercial" element={<CommercialDashboardPage />} />
+            <Route path="commercial/accounts" element={<RequirePermission permission="commercial.accounts.read"><AccountsPage /></RequirePermission>} />
+            <Route path="commercial/accounts/:id" element={<RequirePermission permission="commercial.accounts.read"><AccountDetailPage /></RequirePermission>} />
+            <Route path="commercial/proposals" element={<RequirePermission permission="commercial.proposals.read"><ProposalsPage /></RequirePermission>} />
+            <Route path="commercial/proposals/:id" element={<RequirePermission permission="commercial.proposals.read"><ProposalDetailPage /></RequirePermission>} />
+            <Route path="commercial/contracts" element={<RequirePermission permission="commercial.contracts.read"><ContractsPage /></RequirePermission>} />
+            <Route path="commercial/contracts/:id" element={<RequirePermission permission="commercial.contracts.read"><ContractDetailPage /></RequirePermission>} />
+            <Route path="commercial/invoices" element={<RequirePermission permission="commercial.invoices.read"><InvoicesPage /></RequirePermission>} />
+            <Route path="commercial/invoices/:id" element={<RequirePermission permission="commercial.invoices.read"><InvoiceDetailPage /></RequirePermission>} />
+            <Route path="commercial/payments" element={<RequirePermission permission="commercial.payments.read"><PaymentsPage /></RequirePermission>} />
+            <Route path="commercial/payments/:id" element={<RequirePermission permission="commercial.payments.read"><PaymentDetailPage /></RequirePermission>} />
             <Route path="404" element={<StaffNotFoundPage />} />
             <Route path="*" element={<StaffNotFoundPage />} />
           </Route>

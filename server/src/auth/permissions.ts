@@ -11,6 +11,22 @@ export const PERMISSIONS = [
   'crm.activities.create',
   'staff.users.read',
   'staff.users.manage',
+  'commercial.accounts.read',
+  'commercial.accounts.create',
+  'commercial.accounts.update',
+  'commercial.proposals.read',
+  'commercial.proposals.create',
+  'commercial.proposals.update',
+  'commercial.proposals.send',
+  'commercial.contracts.read',
+  'commercial.contracts.create',
+  'commercial.contracts.update',
+  'commercial.invoices.read',
+  'commercial.invoices.create',
+  'commercial.invoices.update',
+  'commercial.invoices.issue',
+  'commercial.payments.read',
+  'commercial.payments.create',
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]

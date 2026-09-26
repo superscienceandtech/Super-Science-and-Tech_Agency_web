@@ -6,6 +6,11 @@ export type ClientPermission =
   | 'portal.documents.upload'
   | 'portal.messages.read'
   | 'portal.messages.create'
+  | 'portal.commercial.read'
+  | 'portal.proposals.read'
+  | 'portal.contracts.read'
+  | 'portal.invoices.read'
+  | 'portal.payments.read'
 
 export type ClientOrganization = {
   id: string

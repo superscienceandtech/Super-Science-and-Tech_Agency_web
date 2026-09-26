@@ -11,7 +11,7 @@ declare namespace Express {
     staffOrganizationIds?: string[]
     staffGrants?: {
       roles: Array<'ADMIN' | 'MANAGER' | 'SALES' | 'STAFF' | 'VIEWER'>
-      permissions: string[]
+      permissions: Array<import('../auth/permissions.ts').Permission>
     }
     client?: {
       id: string
@@ -24,7 +24,7 @@ declare namespace Express {
     clientActiveOrganizationId?: string | null
     clientGrants?: {
       roles: Array<'CLIENT_ADMIN' | 'CLIENT_MEMBER' | 'CLIENT_VIEWER'>
-      permissions: string[]
+      permissions: Array<import('../client/permissions.ts').ClientPermission>
     }
   }
 }

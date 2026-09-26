@@ -139,6 +139,26 @@ export type JsonResponse = {
   headers: Headers
 }
 
+// The Fetch spec refuses these ports, and Windows can hand them out for listen(0).
+const FETCH_BLOCKED_PORTS = new Set([
+  1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110,
+  111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532,
+  540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061,
+  6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080,
+])
+
+export async function startTestServer(app: Express) {
+  const { createServer } = await import('node:http')
+  for (;;) {
+    const server = createServer(app)
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('No test server address')
+    if (!FETCH_BLOCKED_PORTS.has(address.port)) return { server, port: address.port }
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+  }
+}
+
 export async function json(
   app: Express,
   options: {
@@ -149,14 +169,10 @@ export async function json(
     cookie?: string
   },
 ): Promise<JsonResponse> {
-  const { createServer } = await import('node:http')
-  const server = createServer(app)
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const address = server.address()
-  if (!address || typeof address === 'string') throw new Error('No test server address')
+  const { server, port } = await startTestServer(app)
   const cookie = options.cookie === undefined ? defaultCookies.get(app) : options.cookie
   try {
-    const response = await fetch(`http://127.0.0.1:${address.port}${options.path}`, {
+    const response = await fetch(`http://127.0.0.1:${port}${options.path}`, {
       method: options.method ?? 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -181,14 +197,10 @@ export async function binary(
   app: Express,
   options: { method?: string; path: string; cookie?: string; headers?: Record<string, string> },
 ): Promise<{ status: number; body: Buffer; headers: Headers; text: string }> {
-  const { createServer } = await import('node:http')
-  const server = createServer(app)
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const address = server.address()
-  if (!address || typeof address === 'string') throw new Error('No test server address')
+  const { server, port } = await startTestServer(app)
   const cookie = options.cookie === undefined ? defaultCookies.get(app) : options.cookie
   try {
-    const response = await fetch(`http://127.0.0.1:${address.port}${options.path}`, {
+    const response = await fetch(`http://127.0.0.1:${port}${options.path}`, {
       method: options.method ?? 'GET',
       headers: {
         Accept: '*/*',
@@ -207,14 +219,10 @@ export async function raw(
   app: Express,
   options: { method?: string; path: string; body?: string; headers?: Record<string, string>; cookie?: string },
 ): Promise<JsonResponse> {
-  const { createServer } = await import('node:http')
-  const server = createServer(app)
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const address = server.address()
-  if (!address || typeof address === 'string') throw new Error('No test server address')
+  const { server, port } = await startTestServer(app)
   const cookie = options.cookie === undefined ? defaultCookies.get(app) : options.cookie
   try {
-    const response = await fetch(`http://127.0.0.1:${address.port}${options.path}`, {
+    const response = await fetch(`http://127.0.0.1:${port}${options.path}`, {
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',

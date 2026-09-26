@@ -48,6 +48,11 @@ export function staffHasPermission(grants: StaffGrants, permission: Permission) 
 }
 
 export function requirePermission(pool: Pool, permission: Permission) {
+  return requireAnyPermission(pool, [permission])
+}
+
+/** Passes when the caller holds at least one of the permissions. */
+export function requireAnyPermission(pool: Pool, permissions: readonly Permission[]) {
   return async (req: Request, _res: Response, next: NextFunction) => {
     try {
       if (!req.staff) {
@@ -56,11 +61,11 @@ export function requirePermission(pool: Pool, permission: Permission) {
       }
       const grants = req.staffGrants ?? (await loadStaffGrants(pool, req.staff.id))
       req.staffGrants = grants
-      if (!staffHasPermission(grants, permission)) {
+      if (!permissions.some((permission) => staffHasPermission(grants, permission))) {
         log('info', 'AUTHORIZATION_DENIED', {
           requestId: req.requestId,
           staffUserId: req.staff.id,
-          permission,
+          permission: permissions.join('|'),
         })
         next(forbiddenError())
         return

@@ -18,6 +18,7 @@ import {
   createClientWithMembership,
   createTestApp,
   json,
+  startTestServer,
   testDatabaseUrl,
 } from './helpers.ts'
 
@@ -74,14 +75,10 @@ function multipart(file: { name: string; type: string; body: Buffer }, fields: R
 }
 
 async function upload(cookie: string, file: { name: string; type: string; body: Buffer }, fields: Record<string, string> = {}) {
-  const { createServer } = await import('node:http')
-  const server = createServer(ctx.app)
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const address = server.address()
-  if (!address || typeof address === 'string') throw new Error('No test server address')
+  const { server, port } = await startTestServer(ctx.app)
   const form = multipart(file, fields)
   try {
-    const response = await fetch(`http://127.0.0.1:${address.port}/api/v1/client/documents`, {
+    const response = await fetch(`http://127.0.0.1:${port}/api/v1/client/documents`, {
       method: 'POST',
       headers: {
         'Content-Type': form.contentType,

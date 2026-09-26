@@ -6,6 +6,14 @@ import { StaffHeader } from './StaffHeader.tsx'
 import { StaffSidebar } from './StaffSidebar.tsx'
 
 const SCOPED_PATHS = ['/staff', '/staff/leads', '/staff/companies', '/staff/contacts', '/staff/activities']
+const COMMERCIAL_SCOPED_PATHS = [
+  '/staff/commercial',
+  '/staff/commercial/accounts',
+  '/staff/commercial/proposals',
+  '/staff/commercial/contracts',
+  '/staff/commercial/invoices',
+  '/staff/commercial/payments',
+]
 
 export function StaffShell() {
   const { pathname } = useLocation()
@@ -15,7 +23,9 @@ export function StaffShell() {
     setMenuPath(pathname)
     setMenuOpen(false)
   }
-  const scoped = SCOPED_PATHS.includes(pathname.replace(/\/+$/, '') || '/staff')
+  const normalized = pathname.replace(/\/+$/, '') || '/staff'
+  const scoped = SCOPED_PATHS.includes(normalized)
+  const commercialScoped = COMMERCIAL_SCOPED_PATHS.includes(normalized)
 
   return (
     <OrganizationScopeProvider>
@@ -28,6 +38,7 @@ export function StaffShell() {
           <StaffSidebar id="staff-sidebar" open={menuOpen} onNavigate={() => setMenuOpen(false)} />
           <main id="main" className="staff-main" tabIndex={-1}>
             {scoped ? <OrganizationScopeBar /> : null}
+            {commercialScoped ? <OrganizationScopeBar variant="commercial" /> : null}
             <Outlet />
           </main>
         </div>

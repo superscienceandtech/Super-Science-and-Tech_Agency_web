@@ -14,6 +14,11 @@ import { MessagesPage } from './pages/MessagesPage.tsx'
 import { PortalNotFoundPage } from './pages/PortalNotFoundPage.tsx'
 import { ProjectDetailPage } from './pages/ProjectDetailPage.tsx'
 import { ProjectsPage } from './pages/ProjectsPage.tsx'
+import { ClientContractDetailPage, ClientContractsPage } from './pages/commercial/ClientContractsPage.tsx'
+import { ClientInvoiceDetailPage, ClientInvoicesPage } from './pages/commercial/ClientInvoicesPage.tsx'
+import { ClientPaymentsPage } from './pages/commercial/ClientPaymentsPage.tsx'
+import { ClientProposalDetailPage, ClientProposalsPage } from './pages/commercial/ClientProposalsPage.tsx'
+import { CommercialOverviewPage } from './pages/commercial/CommercialOverviewPage.tsx'
 
 export function PortalApp() {
   return (
@@ -31,6 +36,14 @@ export function PortalApp() {
               <Route path="documents" element={<DocumentsPage />} />
               <Route path="messages" element={<MessagesPage />} />
               <Route path="messages/:id" element={<MessageDetailPage />} />
+              <Route path="commercial" element={<CommercialOverviewPage />} />
+              <Route path="proposals" element={<ClientProposalsPage />} />
+              <Route path="proposals/:number" element={<ClientProposalDetailPage />} />
+              <Route path="contracts" element={<ClientContractsPage />} />
+              <Route path="contracts/:number" element={<ClientContractDetailPage />} />
+              <Route path="invoices" element={<ClientInvoicesPage />} />
+              <Route path="invoices/:number" element={<ClientInvoiceDetailPage />} />
+              <Route path="payments" element={<ClientPaymentsPage />} />
               <Route path="security" element={<SecurityPage />} />
               <Route path="*" element={<PortalNotFoundPage />} />
             </Route>
