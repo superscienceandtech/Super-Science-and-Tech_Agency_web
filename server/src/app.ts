@@ -23,6 +23,7 @@ export type CreateAppOptions = {
   inquiryRateMax?: number
   loginRateMax?: number
   supportWriteRateMax?: number
+  analyticsWriteRateMax?: number
   passwordResetDelivery?: PasswordResetDelivery
 }
 
@@ -33,6 +34,7 @@ export function createApp({
   inquiryRateMax = 20,
   loginRateMax = 10,
   supportWriteRateMax = 30,
+  analyticsWriteRateMax = 30,
   passwordResetDelivery,
 }: CreateAppOptions) {
   const resolvedStorage = storage ?? createStorageProvider(env)
@@ -47,7 +49,7 @@ export function createApp({
     cors({
       origin: corsOriginOption(env),
       credentials: true,
-      methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Accept', 'X-Request-Id'],
       maxAge: 600,
     }),
@@ -62,6 +64,7 @@ export function createApp({
       inquiryRateMax,
       loginRateMax,
       supportWriteRateMax,
+      analyticsWriteRateMax,
       staffRoutesEnabled: env.STAFF_ROUTES_ENABLED,
       storage: resolvedStorage,
       passwordResetDelivery: passwordResetDelivery ?? createPasswordResetDelivery(env),

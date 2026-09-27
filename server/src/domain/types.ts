@@ -40,6 +40,8 @@ export type Organization = {
   name: string
   slug: string
   status: OrganizationStatus
+  /** IANA timezone for calendar-day analytics periods. Defaults to UTC. */
+  timezone: string
 }
 
 export type Company = {

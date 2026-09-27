@@ -8,11 +8,11 @@ import {
   formatAmounts,
   formatCount,
   formatRate,
+  latestCalendarDay,
   rangeLabel,
   rangeParams,
   rateDetail,
   readRange,
-  utcToday,
   type RangeSelection,
 } from '../../lib/analyticsFormat.ts'
 import { ticketStatusLabel } from '../../lib/supportFormat.ts'
@@ -44,7 +44,7 @@ export function AnalyticsPage() {
       <h1>Analytics</h1>
       <p className="portal-lede">
         A summary of your organization&apos;s projects, support requests, and shared billing documents. Every figure is counted from
-        records in this workspace; periods are whole UTC days.
+        records in this workspace; periods are whole calendar days in your organization&apos;s timezone.
       </p>
       {allowed ? <Summary /> : <EmptyState title="Not available" body="Your portal role does not include analytics." />}
     </section>
@@ -56,7 +56,7 @@ function Summary() {
   const [params, setParams] = useSearchParams()
   const range = readRange(params)
   const key = JSON.stringify(rangeParams(range))
-  const problem = range.preset === 'CUSTOM' ? customRangeProblem(range.from ?? '', range.to ?? '', utcToday()) : null
+  const problem = range.preset === 'CUSTOM' ? customRangeProblem(range.from ?? '', range.to ?? '', latestCalendarDay()) : null
   const query = usePortalQuery<ClientAnalytics>(
     `analytics:${key}`,
     () => (problem ? Promise.reject(new Error(problem)) : fetchClientAnalytics(range)),

@@ -18,6 +18,8 @@
     "portal:create-project": "tsx src/portal/createProjectCli.ts",
     "portal:store-document": "tsx src/portal/storeDocumentCli.ts",
     "portal:cleanup-storage": "tsx src/portal/cleanupStorageCli.ts",
+    "reports:run-due": "tsx src/analytics/runDueReportsCli.ts",
+    "qa:cleanup": "tsx src/qa/cleanupCli.ts",
     "test": "tsx --test --test-concurrency=1 test/**/*.test.ts"
   },
   "dependencies": {

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { ClientAuthProvider } from './auth/ClientAuthProvider.tsx'
 import { RequireClientAuth } from './auth/RequireClientAuth.tsx'
@@ -20,10 +21,13 @@ import { ClientPaymentsPage } from './pages/commercial/ClientPaymentsPage.tsx'
 import { ClientProposalDetailPage, ClientProposalsPage } from './pages/commercial/ClientProposalsPage.tsx'
 import { CommercialOverviewPage } from './pages/commercial/CommercialOverviewPage.tsx'
 import { NotificationsPage } from './pages/NotificationsPage.tsx'
-import { AnalyticsPage } from './pages/AnalyticsPage.tsx'
 import { SupportListPage } from './pages/support/SupportListPage.tsx'
 import { SupportNewPage } from './pages/support/SupportNewPage.tsx'
 import { SupportTicketPage } from './pages/support/SupportTicketPage.tsx'
+import { LoadingState } from './components/LoadingState.tsx'
+
+// Analytics charts load only when the analytics page is opened.
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage.tsx').then((m) => ({ default: m.AnalyticsPage })))
 
 export function PortalApp() {
   return (
@@ -52,7 +56,14 @@ export function PortalApp() {
               <Route path="support" element={<SupportListPage />} />
               <Route path="support/new" element={<SupportNewPage />} />
               <Route path="support/:number" element={<SupportTicketPage />} />
-              <Route path="analytics" element={<AnalyticsPage />} />
+              <Route
+                path="analytics"
+                element={
+                  <Suspense fallback={<LoadingState label="Loading analytics" />}>
+                    <AnalyticsPage />
+                  </Suspense>
+                }
+              />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="security" element={<SecurityPage />} />
               <Route path="*" element={<PortalNotFoundPage />} />

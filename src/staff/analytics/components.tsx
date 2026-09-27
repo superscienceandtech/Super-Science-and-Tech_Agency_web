@@ -18,7 +18,10 @@ export function AnalyticsStatusView<T>({ state, label }: { state: AnalyticsState
       <div className="staff-panel analytics-invalid" role="alert">
         <h2>Period or organization not accepted</h2>
         <p>{state.message}</p>
-        <p>Choose another period or organization above. Ranges are whole UTC days, at most 366 days, and cannot end in the future.</p>
+        <p>
+          Choose another period or organization above. Ranges are whole calendar days in the organization&apos;s timezone (UTC across
+          several organizations), at most 366 days, and cannot end in the future.
+        </p>
       </div>
     )
   }

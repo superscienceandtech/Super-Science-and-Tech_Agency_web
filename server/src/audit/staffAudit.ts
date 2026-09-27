@@ -37,6 +37,10 @@ export type StaffAuditAction =
   | 'PAYMENT_CANCELLED'
   | 'PAYMENT_REFUNDED'
   | 'ANALYTICS_REPORT_EXPORTED'
+  | 'ANALYTICS_REPORT_SCHEDULE_UPDATED'
+  | 'ANALYTICS_REPORT_SCHEDULE_DELETED'
+  | 'ORGANIZATION_TIMEZONE_CHANGED'
+  | 'SUPPORT_SLA_POLICY_UPDATED'
 
 /** Pass a transaction client to make the audit row commit or roll back with the change it records. */
 export function recordStaffAudit(

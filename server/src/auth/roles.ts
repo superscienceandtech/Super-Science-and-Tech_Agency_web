@@ -43,6 +43,7 @@ const ANALYTICS_ALL = PERMISSIONS.filter((permission) => permission.startsWith('
 // VIEWER and STAFF are CRM roles; financial records are outside their scope.
 // Support: VIEWER reads, STAFF reads and replies, SALES has no support duties, MANAGER runs the queue.
 // Analytics: VIEWER has none. Every dashboard section also needs the domain read permission, so it never widens access.
+// Staff operational analytics and SLA configuration reach MANAGER through the prefix groups, and ADMIN; no other role.
 export const ROLE_PERMISSIONS: Record<RoleKey, readonly Permission[]> = {
   VIEWER: [...CRM_READ, 'support.tickets.read'],
   STAFF: [...CRM_READ, 'crm.activities.create', 'support.tickets.read', 'support.tickets.reply', 'analytics.dashboard.read'],

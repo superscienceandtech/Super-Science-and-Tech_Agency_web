@@ -9,6 +9,7 @@ import {
 } from '../support/types.ts'
 import type { ResolvedRange } from './dateRange.ts'
 import { addOrganizationScope, scopeOrganizations, type AnalyticsScope } from './scope.ts'
+import { getSlaAnalytics, type SlaAnalytics } from './slaAnalytics.ts'
 import { buildSeries, countSeries, inPeriod, isKey, periodParams, zeroCounts, type Db, type Series } from './sql.ts'
 
 /** Tickets that still need work. RESOLVED and CLOSED are not open. */
@@ -34,6 +35,9 @@ export type TicketCounts = {
 /** resolved_at − created_at over tickets resolved in the period. No SLA is implied. */
 export type Resolution = { sampleSize: number; averageSeconds: number | null }
 
+/** First staff reply − creation, over client-opened tickets whose first staff reply falls in the period. Calendar time. */
+export type FirstResponse = { sampleSize: number; averageSeconds: number | null }
+
 export type SupportOrganizationRow = {
   organization: string
   slug: string
@@ -45,7 +49,8 @@ export type SupportOrganizationRow = {
 }
 
 export type SupportAnalytics = {
-  tickets: TicketCounts & { period: TicketCounts['period'] & { resolution: Resolution } }
+  tickets: TicketCounts & { period: TicketCounts['period'] & { resolution: Resolution; firstResponse: FirstResponse } }
+  sla: SlaAnalytics
   series: Series<'created' | 'resolved'>
   byOrganization: SupportOrganizationRow[]
 }
@@ -116,6 +121,25 @@ export async function ticketResolution(db: Db, scope: AnalyticsScope, range: Res
   return { sampleSize: row?.sample ?? 0, averageSeconds: !row || row.average === null ? null : Number(row.average) }
 }
 
+export async function ticketFirstResponse(db: Db, scope: AnalyticsScope, range: ResolvedRange): Promise<FirstResponse> {
+  const where = new SqlWhere()
+  addOrganizationScope(where, scope, 't.organization_id')
+  where.add(`t.creator_type = 'CLIENT'`)
+  where.add(inPeriod('fr.first_at', periodParams(where, range)))
+  const result = await db.query<{ sample: number; average: string | null }>(
+    `SELECT count(*)::int AS sample, round(avg(extract(epoch FROM (fr.first_at - t.created_at))))::text AS average
+     FROM support_tickets t
+     JOIN LATERAL (
+       SELECT min(m.created_at) AS first_at FROM support_ticket_messages m
+       WHERE m.ticket_id = t.id AND m.sender_type = 'STAFF'
+     ) fr ON fr.first_at IS NOT NULL
+     ${where.toSql()}`,
+    where.params,
+  )
+  const row = result.rows[0]
+  return { sampleSize: row?.sample ?? 0, averageSeconds: !row || row.average === null ? null : Number(row.average) }
+}
+
 export async function supportByOrganization(
   db: Db,
   scope: AnalyticsScope,
@@ -160,15 +184,18 @@ export async function getSupportAnalytics(db: Db, scope: AnalyticsScope, range: 
   addOrganizationScope(createdWhere, scope, 't.organization_id')
   const resolvedWhere = new SqlWhere()
   addOrganizationScope(resolvedWhere, scope, 't.organization_id')
-  const [counts, resolution, created, resolved, byOrganization] = await Promise.all([
+  const [counts, resolution, firstResponse, sla, created, resolved, byOrganization] = await Promise.all([
     ticketCounts(db, scope, range),
     ticketResolution(db, scope, range),
+    ticketFirstResponse(db, scope, range),
+    getSlaAnalytics(db, scope, range),
     countSeries(db, { from: 'FROM support_tickets t', column: 't.created_at', where: createdWhere, range }),
     countSeries(db, { from: 'FROM support_tickets t', column: 't.resolved_at', where: resolvedWhere, range }),
     supportByOrganization(db, scope, range),
   ])
   return {
-    tickets: { current: counts.current, period: { ...counts.period, resolution } },
+    tickets: { current: counts.current, period: { ...counts.period, resolution, firstResponse } },
+    sla,
     series: buildSeries(range, { created, resolved }),
     byOrganization,
   }

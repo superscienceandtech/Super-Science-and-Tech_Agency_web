@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { useLocation } from 'react-router'
 import { AppShell } from './components/layout/AppShell.tsx'
@@ -8,10 +8,20 @@ import { ProjectIntakeProvider } from './components/intake/ProjectIntakeProvider
 import { ProjectIntakeModal } from './components/intake/ProjectIntakeModal.tsx'
 import { ErrorBoundary } from './components/system/ErrorBoundary.tsx'
 import { isPortalPath } from './portal/auth/paths.ts'
-import { PortalApp } from './portal/PortalApp.tsx'
 import { isStaffPath } from './staff/auth/paths.ts'
-import { StaffApp } from './staff/StaffApp.tsx'
 import { AppRoutes } from './routes.tsx'
+
+// The public site is prerendered and must not ship staff or portal code. These apps never render on public paths.
+const StaffApp = lazy(() => import('./staff/StaffApp.tsx').then((module) => ({ default: module.StaffApp })))
+const PortalApp = lazy(() => import('./portal/PortalApp.tsx').then((module) => ({ default: module.PortalApp })))
+
+function AppLoading({ className }: { className: string }) {
+  return (
+    <p className={className} role="status">
+      Loading…
+    </p>
+  )
+}
 
 function RouteEffects() {
   const location = useLocation()
@@ -53,7 +63,9 @@ function App() {
     return (
       <>
         <RouteEffects />
-        <StaffApp />
+        <Suspense fallback={<AppLoading className="staff-status" />}>
+          <StaffApp />
+        </Suspense>
       </>
     )
   }
@@ -62,7 +74,9 @@ function App() {
     return (
       <>
         <RouteEffects />
-        <PortalApp />
+        <Suspense fallback={<AppLoading className="portal-state" />}>
+          <PortalApp />
+        </Suspense>
       </>
     )
   }

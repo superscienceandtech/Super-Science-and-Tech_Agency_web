@@ -41,7 +41,8 @@ export function AnalyticsLayout() {
       <h1>Analytics</h1>
       <p className="staff-lede">
         Counts and sums are calculated by the database from stored records in the organizations you belong to. Periods are whole
-        UTC days. Nothing on these pages is a forecast or an estimate.
+        calendar days in the selected organization&apos;s timezone, or UTC across several organizations. Nothing on these pages is a
+        forecast or an estimate.
       </p>
       <nav className="analytics-tabs" aria-label="Analytics sections">
         {ANALYTICS_TABS.filter((tab) => canReadAnalyticsArea(session, tab.area)).map((tab) => (

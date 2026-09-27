@@ -50,8 +50,11 @@ export const createOrganizationSchema = z
   .object({
     name: z.string().trim().min(1).max(200),
     slug: optionalText(80),
+    timezone: z.string().max(64).optional(),
   })
   .strict()
+
+export const organizationTimezoneSchema = z.object({ timezone: z.string().max(64) }).strict()
 
 export const assignOrganizationSchema = z
   .object({

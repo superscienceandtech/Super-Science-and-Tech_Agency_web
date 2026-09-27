@@ -30,6 +30,7 @@ export async function createTestApp(
     inquiryRateMax?: number
     loginRateMax?: number
     supportWriteRateMax?: number
+    analyticsWriteRateMax?: number
     reset?: boolean
     authenticate?: boolean
   } = {},
@@ -54,6 +55,7 @@ export async function createTestApp(
     inquiryRateMax: options.inquiryRateMax ?? 1000,
     loginRateMax: options.loginRateMax ?? 1000,
     supportWriteRateMax: options.supportWriteRateMax ?? 1000,
+    analyticsWriteRateMax: options.analyticsWriteRateMax ?? 1000,
   })
 
   let cookie = ''

@@ -55,6 +55,9 @@ test('portal analytics page shows no staff-only metrics', () => {
   }
   assert.match(page, /problem \? Promise\.reject\(new Error\(problem\)\) : fetchClientAnalytics\(range\)/, 'invalid custom ranges are not requested')
   assert.match(page, /This period cannot be shown\./)
-  assert.match(readFileSync('src/portal/PortalApp.tsx', 'utf8'), /path="analytics" element={<AnalyticsPage \/>}/)
+  assert.match(
+    readFileSync('src/portal/PortalApp.tsx', 'utf8'),
+    /path="analytics"\s+element={\s*<Suspense fallback={<LoadingState label="Loading analytics" \/>}>\s*<AnalyticsPage \/>/,
+  )
   assert.match(readFileSync('src/portal/components/PortalSidebar.tsx', 'utf8'), /'\/portal\/analytics'.*'portal\.analytics\.read'/)
 })

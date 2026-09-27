@@ -1,6 +1,7 @@
 /**
  * Display helpers shared by staff and portal analytics. Every figure comes from the API;
- * these functions only format it. Periods are resolved by the server in UTC.
+ * these functions only format it. Periods are resolved by the server: in the organization's
+ * timezone when one organization is in scope, otherwise in UTC. The browser's timezone is never used.
  */
 import { commercialStatusLabel, formatMoney } from './commercialFormat.ts'
 
@@ -41,7 +42,8 @@ export type RangeView = {
   days: number
   bucket: 'day' | 'week' | 'month'
   asOf: string
-  timezone: 'UTC'
+  /** IANA timezone the server resolved the calendar days in. */
+  timezone: string
 }
 
 export type Rate = { numerator: number; denominator: number; percent: number | null }
@@ -75,21 +77,29 @@ function dayTime(value: string): number | null {
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date.getTime()
 }
 
-/** Early feedback for the custom range form. The server applies the same rules and is authoritative. */
-export function customRangeProblem(from: string, to: string, todayUtc: string): string | null {
+/**
+ * Early feedback for the custom range form. The server applies the same rules in the organization's
+ * timezone and is authoritative; `latestDay` only rules out dates that are in the future everywhere.
+ */
+export function customRangeProblem(from: string, to: string, latestDay: string): string | null {
   if (!from || !to) return 'Choose both a start and an end date.'
   const start = dayTime(from)
   const end = dayTime(to)
   if (start === null || end === null) return 'Enter real calendar dates.'
   if (start > end) return 'The start date must be on or before the end date.'
   if (from < '2000-01-01') return 'The start date cannot be before 1 Jan 2000.'
-  if (to > todayUtc) return 'The end date cannot be in the future (UTC).'
+  if (to > latestDay) return 'The end date cannot be in the future.'
   if ((end - start) / 86_400_000 + 1 > MAX_RANGE_DAYS) return `A range can cover at most ${MAX_RANGE_DAYS} days.`
   return null
 }
 
 export function utcToday(now = new Date()): string {
   return now.toISOString().slice(0, 10)
+}
+
+/** The calendar day in the furthest-ahead timezone (UTC+14): no organization's "today" is later than this. */
+export function latestCalendarDay(now = new Date()): string {
+  return new Date(now.getTime() + 14 * 3_600_000).toISOString().slice(0, 10)
 }
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -99,9 +109,11 @@ export function formatUtcDay(value: string): string {
   return time === null ? value : dayFormat.format(new Date(time))
 }
 
-export function rangeLabel(range: Pick<RangeView, 'from' | 'to'>): string {
-  if (range.from === range.to) return `${formatUtcDay(range.from)} (UTC)`
-  return `${formatUtcDay(range.from)} to ${formatUtcDay(range.to)} (UTC)`
+/** Calendar days are plain dates in the range's timezone; the label names that timezone. */
+export function rangeLabel(range: Pick<RangeView, 'from' | 'to'> & { timezone?: string }): string {
+  const zone = range.timezone ?? 'UTC'
+  if (range.from === range.to) return `${formatUtcDay(range.from)} (${zone})`
+  return `${formatUtcDay(range.from)} to ${formatUtcDay(range.to)} (${zone})`
 }
 
 const countFormat = new Intl.NumberFormat('en-GB')
@@ -126,8 +138,8 @@ export function rateDetail(rate: Rate, of: string, empty: string): string {
 }
 
 /** Whole seconds as days, hours, and minutes. */
-export function formatDuration(seconds: number | null): string {
-  if (seconds === null) return 'No resolved tickets'
+export function formatDuration(seconds: number | null, empty = 'No resolved tickets'): string {
+  if (seconds === null) return empty
   if (seconds < 60) return 'Under 1 minute'
   const minutes = Math.round(seconds / 60)
   const days = Math.floor(minutes / 1440)

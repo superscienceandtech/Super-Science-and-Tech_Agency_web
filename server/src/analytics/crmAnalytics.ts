@@ -11,6 +11,7 @@ import {
 import { SqlWhere } from '../repositories/crmQuery.ts'
 import { summarizeLeads } from '../repositories/leadRepository.ts'
 import type { ResolvedRange } from './dateRange.ts'
+import { getStageHistory, type StageHistoryAnalytics } from './funnelAnalytics.ts'
 import { addCrmScope, scopeOrganizations, type AnalyticsScope } from './scope.ts'
 import {
   buildSeries,
@@ -50,6 +51,7 @@ export type CrmOrganizationRow = {
 
 export type CrmAnalytics = {
   leads: { current: LeadCurrent; period: LeadPeriod }
+  stageHistory: StageHistoryAnalytics
   companies: { total: number; createdInPeriod: number } | null
   contacts: { total: number; createdInPeriod: number } | null
   activities: { period: { total: number; byType: Record<ActivityType, number> } } | null
@@ -177,9 +179,10 @@ export async function getCrmAnalytics(
   const { scope, range, grants } = input
   const seriesWhere = new SqlWhere()
   addCrmScope(seriesWhere, scope, 'l.organization_id')
-  const [current, period, companies, contacts, activities, leadsCreated, byOrganization] = await Promise.all([
+  const [current, period, stageHistory, companies, contacts, activities, leadsCreated, byOrganization] = await Promise.all([
     leadCurrent(db, scope, input.staffUserId),
     leadPeriod(db, scope, range),
+    getStageHistory(db, scope, range),
     can(grants, 'crm.companies.read') ? crmEntityCounts(db, scope, range, 'companies') : null,
     can(grants, 'crm.contacts.read') ? crmEntityCounts(db, scope, range, 'contacts') : null,
     can(grants, 'crm.activities.read') ? activityCounts(db, scope, range) : null,
@@ -188,6 +191,7 @@ export async function getCrmAnalytics(
   ])
   return {
     leads: { current, period },
+    stageHistory,
     companies,
     contacts,
     activities,

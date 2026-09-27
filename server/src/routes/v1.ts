@@ -38,6 +38,7 @@ export function createV1Router(
     inquiryRateMax: number
     loginRateMax: number
     supportWriteRateMax: number
+    analyticsWriteRateMax: number
     staffRoutesEnabled: boolean
     storage: StorageProvider
     passwordResetDelivery: PasswordResetDelivery
@@ -211,7 +212,7 @@ export function createV1Router(
   router.use(staffGuard(options.staffRoutesEnabled))
   registerStaffCommercialRoutes(router, pool, staffAuth, csrf)
   registerStaffSupportRoutes(router, pool, staffAuth, csrf)
-  registerStaffAnalyticsRoutes(router, pool, staffAuth)
+  registerStaffAnalyticsRoutes(router, pool, staffAuth, csrf, { writeRateMax: options.analyticsWriteRateMax })
   router.get(
     '/staff/dashboard/summary',
     staffAuth,
@@ -309,6 +310,13 @@ export function createV1Router(
     requirePermission(pool, 'staff.users.manage'),
     csrf,
     asyncHandler(organizations.create),
+  )
+  router.patch(
+    '/organizations/:id/timezone',
+    staffAuth,
+    requirePermission(pool, 'staff.users.manage'),
+    csrf,
+    asyncHandler(organizations.setTimezone),
   )
   router.post(
     '/staff/users/:id/organizations',

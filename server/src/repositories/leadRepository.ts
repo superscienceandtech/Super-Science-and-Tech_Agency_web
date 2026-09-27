@@ -95,6 +95,14 @@ export async function getLeadById(db: Db, id: string, scope?: CrmScope): Promise
   return lead
 }
 
+/** Locks the lead row for the rest of the transaction so concurrent status changes are recorded in order. */
+export async function lockLeadById(db: PoolClient, id: string, scope: CrmScope): Promise<Lead | undefined> {
+  const result = await db.query('SELECT * FROM leads WHERE id = $1 FOR UPDATE', [id])
+  const lead = result.rows[0] ? mapLead(result.rows[0]) : undefined
+  if (!lead || !recordIsVisible(scope, lead.organizationId)) return undefined
+  return lead
+}
+
 export async function getLeadViewById(db: Db, id: string, scope: CrmScope): Promise<LeadView | undefined> {
   const result = await db.query(`${LEAD_VIEW_SELECT} WHERE l.id = $1`, [id])
   const lead = result.rows[0] ? mapLeadView(result.rows[0]) : undefined

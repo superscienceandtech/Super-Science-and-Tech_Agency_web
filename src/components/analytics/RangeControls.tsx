@@ -2,19 +2,22 @@ import { useState, type FormEvent } from 'react'
 import {
   customRangeProblem,
   DATE_PRESETS,
+  latestCalendarDay,
   PRESET_LABELS,
-  utcToday,
   type DatePreset,
   type RangeSelection,
 } from '../../lib/analyticsFormat.ts'
 
-/** Picks a preset or a custom UTC day range. The server resolves and validates every range. */
+/**
+ * Picks a preset or a custom day range. Days are calendar days in the organization's timezone (UTC
+ * across several organizations); the server resolves and validates every range.
+ */
 export function RangeControls({ value, onChange }: { value: RangeSelection; onChange: (next: RangeSelection) => void }) {
   const [preset, setPreset] = useState<DatePreset>(value.preset)
   const [from, setFrom] = useState(value.from ?? '')
   const [to, setTo] = useState(value.to ?? '')
   const [problem, setProblem] = useState<string | null>(null)
-  const today = utcToday()
+  const latest = latestCalendarDay()
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -23,7 +26,7 @@ export function RangeControls({ value, onChange }: { value: RangeSelection; onCh
       onChange({ preset })
       return
     }
-    const issue = customRangeProblem(from, to, today)
+    const issue = customRangeProblem(from, to, latest)
     setProblem(issue)
     if (!issue) onChange({ preset, from, to })
   }
@@ -43,12 +46,12 @@ export function RangeControls({ value, onChange }: { value: RangeSelection; onCh
       {preset === 'CUSTOM' ? (
         <>
           <div>
-            <label htmlFor="analytics-from">From (UTC)</label>
+            <label htmlFor="analytics-from">From</label>
             <input
               id="analytics-from"
               type="date"
               min="2000-01-01"
-              max={today}
+              max={latest}
               value={from}
               aria-invalid={problem ? true : undefined}
               aria-describedby={problem ? 'analytics-range-problem' : undefined}
@@ -56,12 +59,12 @@ export function RangeControls({ value, onChange }: { value: RangeSelection; onCh
             />
           </div>
           <div>
-            <label htmlFor="analytics-to">To (UTC)</label>
+            <label htmlFor="analytics-to">To</label>
             <input
               id="analytics-to"
               type="date"
               min="2000-01-01"
-              max={today}
+              max={latest}
               value={to}
               aria-invalid={problem ? true : undefined}
               aria-describedby={problem ? 'analytics-range-problem' : undefined}

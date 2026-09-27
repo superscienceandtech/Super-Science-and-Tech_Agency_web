@@ -563,6 +563,8 @@ test('support metrics: resolution time is resolved_at − created_at over the pe
     closed: 1,
     // (2 h + 24 h) / 2 = 13 h
     resolution: { sampleSize: 2, averageSeconds: 46800 },
+    // These fixture tickets have no staff replies, so there is no first response to average.
+    firstResponse: { sampleSize: 0, averageSeconds: null },
   })
   const points = data.series.points.filter((point: { created: number; resolved: number }) => point.created || point.resolved)
   assert.deepEqual(points, [
@@ -926,7 +928,7 @@ test('JSON reports expose declared columns only, with meta row counts', async ()
   const response = await staffGet(managerA, `reports/support?${MARCH}`)
   assert.equal(response.status, 200)
   const data = dataOf(response)
-  assert.deepEqual(response.body.meta, { rowCount: 1, truncated: false })
+  assert.deepEqual(response.body.meta, { schemaVersion: 1, rowCount: 1, truncated: false })
   assert.deepEqual(data.report, {
     key: 'support',
     title: 'Support report',
@@ -982,9 +984,11 @@ test('CSV export: exact content, safe headers, one audit event, no identifiers',
   assert.equal(crmEvent.actor_id, managerA.id)
   assert.deepEqual(crmEvent.metadata, {
     report: 'crm',
+    format: 'csv',
     preset: 'CUSTOM',
     from: '2025-03-01',
     to: '2025-03-31',
+    timezone: 'UTC',
     scope: 'ALL',
     rows: 2,
     truncated: false,

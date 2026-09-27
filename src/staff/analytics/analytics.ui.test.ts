@@ -46,11 +46,13 @@ const ROLES: Record<string, StaffPermission[]> = {
     'analytics.projects.read',
     'analytics.support.read',
     'analytics.commercial.read',
+    'analytics.staff.read',
+    'support.sla.manage',
   ],
 }
 
 test('analytics navigation and tabs follow the role matrix (hints only; the API re-checks)', () => {
-  const areas: AnalyticsArea[] = ['overview', 'crm', 'projects', 'support', 'commercial', 'reports']
+  const areas: AnalyticsArea[] = ['overview', 'crm', 'projects', 'support', 'commercial', 'staff', 'reports']
   const visible = (role: string) => areas.filter((area) => canReadAnalyticsArea(session(ROLES[role]), area))
   assert.equal(canReadAnalytics(session(ROLES.VIEWER)), false)
   assert.deepEqual(visible('VIEWER'), [])
@@ -73,9 +75,12 @@ test('analytics navigation and tabs follow the role matrix (hints only; the API 
       '/staff/analytics/projects',
       '/staff/analytics/support',
       '/staff/analytics/commercial',
+      '/staff/analytics/staff',
       '/staff/analytics/reports',
     ],
   )
+  assert.equal(canReadAnalyticsArea(session(ROLES.SALES), 'staff'), false, 'staff operations need analytics.staff.read')
+  assert.equal(canReadAnalytics(session(['analytics.staff.read'])), true)
 })
 
 function recorder(body: unknown = { data: {} }, init: ResponseInit = { status: 200 }) {
@@ -166,7 +171,7 @@ test('analytics UI has no polling, sockets, browser storage, HTML injection, or 
 
 test('staff routes, sidebar, and shell register analytics behind the permission helpers', () => {
   const app = readFileSync('src/staff/StaffApp.tsx', 'utf8')
-  for (const path of ['"analytics"', '"crm"', '"projects"', '"support"', '"commercial"', '"reports"']) {
+  for (const path of ['"analytics"', '"crm"', '"projects"', '"support"', '"commercial"', '"staff"', '"reports"']) {
     assert.ok(app.includes(`path=${path}`), path)
   }
   const sidebar = readFileSync('src/staff/components/StaffSidebar.tsx', 'utf8')

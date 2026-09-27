@@ -1,7 +1,9 @@
+import { DEFAULT_TIMEZONE, localDay, zonedMidnight } from '../time/timezone.ts'
 import { validationError } from '../validation/errors.ts'
 
 /**
- * Analytics periods are whole UTC calendar days, matching the platform's UTC timestamps.
+ * Analytics periods are whole calendar days in one IANA timezone: the organization's timezone when a
+ * single organization is in scope, otherwise UTC. Every organization defaults to UTC.
  * The server resolves every preset; the browser never supplies computed boundaries.
  */
 export const DATE_PRESETS = [
@@ -26,21 +28,23 @@ export type Bucket = 'day' | 'week' | 'month'
 
 export type ResolvedRange = {
   preset: DatePreset
-  /** First day, inclusive (YYYY-MM-DD, UTC). */
+  /** First day, inclusive (YYYY-MM-DD, local to `timezone`). */
   from: string
-  /** Last day, inclusive (YYYY-MM-DD, UTC). */
+  /** Last day, inclusive (YYYY-MM-DD, local to `timezone`). */
   to: string
   days: number
   bucket: Bucket
-  /** Inclusive lower bound as an ISO timestamp. */
+  /** Inclusive lower bound as an ISO timestamp: local midnight at the start of `from`. */
   start: string
-  /** Exclusive upper bound: midnight UTC after `to`. */
+  /** Exclusive upper bound: local midnight after `to`. */
   end: string
   /** Evaluation time for "as of now" figures such as overdue milestones. */
   asOf: string
+  /** IANA timezone the calendar days are resolved in. */
+  timezone: string
 }
 
-export type RangeView = Pick<ResolvedRange, 'preset' | 'from' | 'to' | 'days' | 'bucket' | 'asOf'> & { timezone: 'UTC' }
+export type RangeView = Pick<ResolvedRange, 'preset' | 'from' | 'to' | 'days' | 'bucket' | 'asOf' | 'timezone'>
 
 const DAY_MS = 86_400_000
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -97,9 +101,10 @@ export function bucketFor(days: number): Bucket {
 export function resolveRange(
   input: { preset?: DatePreset; from?: string; to?: string },
   now: Date = new Date(),
+  timezone: string = DEFAULT_TIMEZONE,
 ): ResolvedRange {
   const preset = input.preset ?? DEFAULT_PRESET
-  const today = utcDay(now)
+  const today = timezone === DEFAULT_TIMEZONE ? utcDay(now) : (parseDay(localDay(now, timezone)) as Date)
   let first: Date
   let last: Date
   if (preset === 'CUSTOM') {
@@ -120,15 +125,17 @@ export function resolveRange(
   }
   const days = Math.round((last.getTime() - first.getTime()) / DAY_MS) + 1
   if (days > MAX_RANGE_DAYS) throw validationError(`The range cannot exceed ${MAX_RANGE_DAYS} days.`)
+  const afterLast = formatDay(addDays(last, 1))
   return {
     preset,
     from: formatDay(first),
     to: formatDay(last),
     days,
     bucket: bucketFor(days),
-    start: first.toISOString(),
-    end: addDays(last, 1).toISOString(),
+    start: zonedMidnight(formatDay(first), timezone).toISOString(),
+    end: zonedMidnight(afterLast, timezone).toISOString(),
     asOf: now.toISOString(),
+    timezone,
   }
 }
 
@@ -140,13 +147,13 @@ export function rangeView(range: ResolvedRange): RangeView {
     days: range.days,
     bucket: range.bucket,
     asOf: range.asOf,
-    timezone: 'UTC',
+    timezone: range.timezone,
   }
 }
 
 /**
- * Bucket start days covering the range, matching PostgreSQL date_trunc on UTC timestamps
- * (weeks start on Monday). The first and last buckets may be partial.
+ * Bucket start days covering the range, matching PostgreSQL date_trunc on local timestamps in the
+ * range's timezone (weeks start on Monday). The first and last buckets may be partial.
  */
 export function bucketStarts(range: Pick<ResolvedRange, 'from' | 'to' | 'bucket'>): string[] {
   const first = parseDay(range.from)

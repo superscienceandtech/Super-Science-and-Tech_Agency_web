@@ -1,5 +1,8 @@
+import { recordStaffAudit } from '../audit/staffAudit.ts'
 import { log } from '../logging/logger.ts'
 import type { Pool } from '../db/pool.ts'
+import { withTransaction } from '../db/transaction.ts'
+import { assertSupportedTimezone } from '../time/validateTimezone.ts'
 import { notFoundError, validationError } from '../validation/errors.ts'
 import { findStaffUserById } from '../auth/staffUserRepository.ts'
 import {
@@ -11,6 +14,7 @@ import {
   listOrganizations,
   listOrganizationsForStaff,
   staffHasOrganization,
+  updateOrganizationTimezone,
 } from '../repositories/organizationRepository.ts'
 
 function normalizeSlug(value: string) {
@@ -21,19 +25,48 @@ function normalizeSlug(value: string) {
     .replace(/^-+|-+$/g, '')
 }
 
-export async function createOrganization(pool: Pool, input: { name: string; slug?: string }, actor?: { staffUserId?: string; requestId?: string }) {
+export async function createOrganization(
+  pool: Pool,
+  input: { name: string; slug?: string; timezone?: string },
+  actor?: { staffUserId?: string; requestId?: string },
+) {
   const slug = normalizeSlug(input.slug ?? input.name)
   if (!slug) throw validationError('slug must contain letters or numbers.')
+  if (input.timezone !== undefined) await assertSupportedTimezone(pool, input.timezone)
   if (await getOrganizationBySlug(pool, slug)) {
     throw validationError('An organization with this slug already exists.')
   }
-  const organization = await insertOrganization(pool, { name: input.name.trim(), slug })
+  const organization = await insertOrganization(pool, { name: input.name.trim(), slug, timezone: input.timezone })
   log('info', 'ORGANIZATION_CREATED', {
     requestId: actor?.requestId,
     organizationId: organization.id,
     actorStaffUserId: actor?.staffUserId,
   })
   return organization
+}
+
+/** Changes which calendar days analytics periods cover for this organization. Stored timestamps never change. */
+export async function setOrganizationTimezone(
+  pool: Pool,
+  input: { organizationId: string; timezone: string },
+  actor: { staffUserId: string; requestId?: string },
+) {
+  await assertSupportedTimezone(pool, input.timezone)
+  return withTransaction(pool, async (client) => {
+    const current = await getOrganizationById(client, input.organizationId)
+    if (!current) throw notFoundError('Organization not found.')
+    if (current.timezone === input.timezone) return current
+    const updated = await updateOrganizationTimezone(client, input.organizationId, input.timezone)
+    if (!updated) throw notFoundError('Organization not found.')
+    await recordStaffAudit(client, actor, {
+      action: 'ORGANIZATION_TIMEZONE_CHANGED',
+      resourceType: 'organization',
+      resourceId: updated.id,
+      organizationId: updated.id,
+      metadata: { fromTimezone: current.timezone, toTimezone: updated.timezone },
+    })
+    return updated
+  })
 }
 
 export function listAllOrganizations(pool: Pool) {

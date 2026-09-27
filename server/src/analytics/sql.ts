@@ -39,8 +39,8 @@ export function inPeriod(column: string, period: { start: string; end: string })
 }
 
 /**
- * Counts rows per UTC bucket for one timestamp column. `from` must alias the table so that
- * `column` resolves, and `where` must already hold the scope. Missing buckets are zero-filled.
+ * Counts rows per bucket of local time in the range's timezone for one timestamp column. `from` must
+ * alias the table so that `column` resolves, and `where` must already hold the scope. Missing buckets are zero-filled.
  */
 export async function countSeries(
   db: Db,
@@ -50,8 +50,9 @@ export async function countSeries(
   const period = periodParams(where, range)
   where.add(inPeriod(input.column, period))
   const bucket = where.param(range.bucket)
+  const timezone = where.param(range.timezone)
   const result = await db.query<{ bucket: string; total: number }>(
-    `SELECT to_char(date_trunc(${bucket}::text, ${input.column} AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS bucket,
+    `SELECT to_char(date_trunc(${bucket}::text, ${input.column} AT TIME ZONE ${timezone}::text), 'YYYY-MM-DD') AS bucket,
             count(*)::int AS total
      ${input.from}
      ${where.toSql()}

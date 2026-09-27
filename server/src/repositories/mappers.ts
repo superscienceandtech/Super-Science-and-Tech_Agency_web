@@ -21,6 +21,7 @@ type OrganizationRow = {
   name: string
   slug: string
   status: OrganizationStatus
+  timezone: string
 }
 
 type CompanyRow = {
@@ -123,6 +124,7 @@ export function mapOrganization(row: OrganizationRow): Organization {
     name: row.name,
     slug: row.slug,
     status: row.status,
+    timezone: row.timezone,
   }
 }
 

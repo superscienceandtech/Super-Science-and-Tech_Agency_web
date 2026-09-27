@@ -5,6 +5,7 @@ import { findUnassignedCompanyByName, insertCompany } from '../repositories/comp
 import { findUnassignedContactByEmail, insertContact, updateContactCompany } from '../repositories/contactRepository.ts'
 import { attachInquiryLead, insertInquiry } from '../repositories/inquiryRepository.ts'
 import { findUnassignedOpenLeadByEmail, insertLead } from '../repositories/leadRepository.ts'
+import { insertLeadStatusChange } from '../repositories/leadStatusHistoryRepository.ts'
 import { validationError } from '../validation/errors.ts'
 import type { ProjectInquiryInput } from '../validation/schemas.ts'
 
@@ -80,6 +81,7 @@ export async function submitProjectInquiry(pool: Pool, input: ProjectInquiryInpu
         timeline: input.timeline,
         summary: input.problem,
       })
+      await insertLeadStatusChange(client, { leadId: lead.id, fromStatus: null, toStatus: lead.status, changedAt: lead.createdAt })
       await insertActivity(client, {
         type: 'STATUS_CHANGE',
         leadId: lead.id,

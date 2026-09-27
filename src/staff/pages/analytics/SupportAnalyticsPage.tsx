@@ -4,6 +4,7 @@ import { categoryLabel, priorityLabel, ticketStatusLabel } from '../../../lib/su
 import { fetchSupportAnalytics } from '../../analytics/api.ts'
 import { AnalyticsStatusView, BreakdownTable, DeniedArea, NoRecordsNote, PeriodSummary, Section } from '../../analytics/components.tsx'
 import { useAnalyticsOutlet } from '../../analytics/outlet.ts'
+import { SlaPolicyPanel, SlaSection } from '../../analytics/SlaViews.tsx'
 import type { SupportOrganizationRow } from '../../analytics/types.ts'
 import { useAnalyticsQuery } from '../../analytics/useAnalyticsQuery.ts'
 import { useStaffAuth } from '../../auth/StaffAuthContext.ts'
@@ -18,8 +19,9 @@ export function SupportAnalyticsPage() {
   )
   if (!allowed) return <DeniedArea />
   if (state.status !== 'ready' || !state.data) return <AnalyticsStatusView state={state} label="support analytics" />
-  const { tickets, series, byOrganization } = state.data
-  const { resolution } = tickets.period
+  const { tickets, series, byOrganization, sla } = state.data
+  const { resolution, firstResponse } = tickets.period
+  const organizationId = query.organizationId && query.organizationId !== 'unassigned' ? query.organizationId : ''
 
   return (
     <>
@@ -27,7 +29,7 @@ export function SupportAnalyticsPage() {
       <NoRecordsNote show={tickets.current.total === 0} />
       <Section
         title="Tickets"
-        note="Average resolution is resolved time minus creation time for tickets resolved in the period. It is a descriptive average, not a service-level target."
+        note="Average resolution is resolved time minus creation time for tickets resolved in the period; first response is the first staff reply minus creation time for client-opened tickets. Both are calendar-time averages, not service-level results (see Service levels below)."
       >
         <KpiGrid label="Support figures">
           <KpiCard label="Open tickets now" value={formatCount(tickets.current.open)} detail="New, open, or pending client" />
@@ -38,6 +40,15 @@ export function SupportAnalyticsPage() {
             label="Average resolution time"
             value={formatDuration(resolution.averageSeconds)}
             detail={resolution.sampleSize === 0 ? 'No tickets resolved in period' : `Across ${countLabel(resolution.sampleSize, 'resolved ticket')}`}
+          />
+          <KpiCard
+            label="Average first response time"
+            value={formatDuration(firstResponse.averageSeconds, 'No first responses')}
+            detail={
+              firstResponse.sampleSize === 0
+                ? 'No client ticket received its first staff reply in period'
+                : `Across ${countLabel(firstResponse.sampleSize, 'client ticket')} first answered in period (calendar time)`
+            }
           />
         </KpiGrid>
         <TrendChart
@@ -66,6 +77,8 @@ export function SupportAnalyticsPage() {
           <BarTable caption="Created in period, by category" rows={countEntries(tickets.period.byCategory, categoryLabel)} valueLabel="Tickets" />
         </div>
       </Section>
+      <SlaSection sla={sla} />
+      {organizationId ? <SlaPolicyPanel key={organizationId} organizationId={organizationId} /> : null}
       <Section title="By organization">
         <BreakdownTable<SupportOrganizationRow>
           caption="Support tickets by organization"

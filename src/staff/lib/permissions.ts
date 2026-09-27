@@ -92,13 +92,14 @@ export const ANALYTICS_PERMISSIONS = [
   'analytics.projects.read',
   'analytics.support.read',
   'analytics.commercial.read',
+  'analytics.staff.read',
 ] as const satisfies readonly StaffPermission[]
 
 export function canReadAnalytics(session: StaffSessionView | null): boolean {
   return ANALYTICS_PERMISSIONS.some((permission) => hasPermission(session, permission))
 }
 
-export type AnalyticsArea = 'overview' | 'crm' | 'projects' | 'support' | 'commercial' | 'reports'
+export type AnalyticsArea = 'overview' | 'crm' | 'projects' | 'support' | 'commercial' | 'staff' | 'reports'
 
 /** Mirrors the API: an analytics area also needs the domain read permission behind it. */
 export function canReadAnalyticsArea(session: StaffSessionView | null, area: AnalyticsArea): boolean {
@@ -114,6 +115,8 @@ export function canReadAnalyticsArea(session: StaffSessionView | null, area: Ana
       return can('analytics.support.read') && can('support.tickets.read')
     case 'commercial':
       return can('analytics.commercial.read') && canReadCommercial(session)
+    case 'staff':
+      return can('analytics.staff.read')
     case 'reports':
       return canReadAnalytics(session)
   }

@@ -55,11 +55,30 @@ export type CrmOrganizationRow = {
   lostOfCreated: number
 }
 
+export type StageStat = {
+  stage: string
+  entered: number
+  exited: number
+  cohort: { entries: number; movedOn: number; stillInStage: number; next: Counts }
+  completedStays: { count: number; averageSeconds: number | null; medianSeconds: number | null }
+  currentStays: { count: number; averageElapsedSeconds: number | null } | null
+}
+
+export type StageHistory = {
+  trackingSince: string | null
+  untrackedLeads: number
+  recordedChangesInPeriod: number
+  stages: StageStat[]
+  transitions: Array<{ from: string; to: string; count: number }>
+  conversions: Array<{ from: string; to: string; rate: Rate }>
+}
+
 export type CrmData = Envelope<{
   leads: {
     current: { total: number; open: number; byStatus: Counts }
     period: { created: number; byStatus: Counts; bySource: Counts; won: number; lost: number; winRate: Rate }
   }
+  stageHistory: StageHistory
   companies: { total: number; createdInPeriod: number } | null
   contacts: { total: number; createdInPeriod: number } | null
   activities: { period: { total: number; byType: Counts } } | null
@@ -112,11 +131,68 @@ export type SupportData = Envelope<{
       resolved: number
       closed: number
       resolution: { sampleSize: number; averageSeconds: number | null }
+      firstResponse: { sampleSize: number; averageSeconds: number | null }
     }
   }
+  sla: SlaAnalytics
   series: Series
   byOrganization: SupportOrganizationRow[]
 }>
+
+export type SlaOutcome = { met: number; breached: number; pending: number; metRate: Rate; averageBusinessSeconds: number | null }
+export type SlaResolutionOutcome = SlaOutcome & { excluded: number }
+
+export type SlaAnalytics = {
+  status: 'NOT_CONFIGURED' | 'AVAILABLE' | 'VOLUME_LIMIT'
+  limit: number
+  evaluatedTickets: number
+  firstResponse: SlaOutcome | null
+  resolution: SlaResolutionOutcome | null
+  byOrganization: Array<{
+    organization: string
+    slug: string
+    configured: boolean
+    policy: { enabled: boolean; timezone: string; firstResponseMinutes: number; resolutionMinutes: number; effectiveFrom: string } | null
+    evaluatedTickets: number
+    firstResponse: SlaOutcome | null
+    resolution: SlaResolutionOutcome | null
+  }>
+}
+
+export type WorkingInterval = { day: number; start: string; end: string }
+
+export type SlaPolicy = {
+  enabled: boolean
+  timezone: string
+  workingHours: WorkingInterval[]
+  holidays: string[]
+  firstResponseMinutes: number
+  resolutionMinutes: number
+  effectiveFrom: string
+  updatedAt: string
+}
+
+export type SlaPolicyData = {
+  organization: { name: string; slug: string; timezone: string } | null
+  policy: SlaPolicy | null
+  canManage: boolean
+}
+
+export type StaffOperationsRow = {
+  name: string
+  status: 'ACTIVE' | 'DISABLED'
+  support: {
+    openAssigned: number
+    resolvedInPeriod: number
+    averageResolutionSeconds: number | null
+    repliesInPeriod: number
+    firstResponsesInPeriod: number
+    averageFirstResponseSeconds: number | null
+  } | null
+  crm: { openLeadsOwned: number; ownedLeadsWonInPeriod: number; activitiesInPeriod: number | null } | null
+}
+
+export type StaffOperationsData = Envelope<{ members: StaffOperationsRow[]; truncated: boolean }>
 
 export type CommercialOrganizationRow = {
   organization: string
@@ -157,4 +233,30 @@ export type ReportData = Envelope<{
   report: { key: ReportKey; title: string; columns: ReportColumn[]; rows: Array<Record<string, string | number | null>> }
 }>
 
-export type ReportResponse = { data: ReportData; meta: { rowCount: number; truncated: boolean } }
+export type ReportResponse = { data: ReportData; meta: { schemaVersion: number; rowCount: number; truncated: boolean } }
+
+export const SCHEDULE_FREQUENCIES = ['DAILY', 'WEEKLY', 'MONTHLY'] as const
+export type ScheduleFrequency = (typeof SCHEDULE_FREQUENCIES)[number]
+
+export type SavedReport = {
+  id: string
+  name: string
+  reportKey: ReportKey
+  range: { preset: RangeView['preset']; from: string | null; to: string | null }
+  scope: { kind: ScopeView['kind']; organizationId: string | null; organization: { name: string; slug: string } | null }
+  readable: boolean
+  schedule: { frequency: ScheduleFrequency; enabled: boolean; nextRunAt: string; lastRunAt: string | null } | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type ReportRun = {
+  id: string
+  status: 'SUCCEEDED' | 'SKIPPED' | 'FAILED'
+  reason: string | null
+  scheduledFor: string
+  generatedAt: string
+  range: { from: string; to: string; timezone: string } | null
+  rowCount: number | null
+  truncated: boolean | null
+}

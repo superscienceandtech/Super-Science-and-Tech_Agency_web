@@ -1,23 +1,19 @@
 import { useState } from 'react'
-import { formatCount, formatDuration } from '../../../lib/analyticsFormat.ts'
+import { useSearchParams } from 'react-router'
+import { formatCount, formatDuration, rangeParams } from '../../../lib/analyticsFormat.ts'
 import { formatMoney } from '../../../lib/commercialFormat.ts'
 import { saveBlob } from '../../lib/download.ts'
-import { downloadAnalyticsCsv, fetchAnalyticsReport } from '../../analytics/api.ts'
+import { downloadAnalyticsReport, fetchAnalyticsReport, type ExportFormat } from '../../analytics/api.ts'
 import { AnalyticsStatusView, DeniedArea, PeriodSummary } from '../../analytics/components.tsx'
 import { useAnalyticsOutlet } from '../../analytics/outlet.ts'
-import { REPORT_KEYS, type ReportColumn, type ReportKey } from '../../analytics/types.ts'
+import { SavedReports } from '../../analytics/SavedReports.tsx'
+import { REPORT_TITLES } from '../../analytics/savedReportFormat.ts'
+import { REPORT_KEYS, type ReportColumn, type ReportKey, type SavedReport } from '../../analytics/types.ts'
 import { analyticsFailure, useAnalyticsQuery } from '../../analytics/useAnalyticsQuery.ts'
 import { useStaffAuth } from '../../auth/StaffAuthContext.ts'
 import { StaffApiError } from '../../lib/errors.ts'
 import { canReadAnalyticsReport } from '../../lib/permissions.ts'
-
-const REPORT_TITLES: Record<ReportKey, string> = {
-  organizations: 'Organization summary',
-  crm: 'CRM report',
-  projects: 'Project report',
-  support: 'Support report',
-  commercial: 'Commercial report',
-}
+import { useOrganizationScope } from '../../scope/OrganizationScopeContext.ts'
 
 function cell(column: ReportColumn, row: Record<string, string | number | null>) {
   const value = row[column.key]
@@ -34,18 +30,27 @@ export function AnalyticsReportsPage() {
   const available = REPORT_KEYS.filter((key) => canReadAnalyticsReport(session, key))
   const [selected, setSelected] = useState<ReportKey | ''>('')
   const key = selected && available.includes(selected) ? selected : available[0]
-  const [exporting, setExporting] = useState(false)
+  const [exporting, setExporting] = useState<ExportFormat | null>(null)
   const [exportMessage, setExportMessage] = useState<string | null>(null)
+  const [, setParams] = useSearchParams()
+  const { setOrganizationId } = useOrganizationScope()
   const state = useAnalyticsQuery(`report:${key}:${queryKey}`, () =>
     key ? fetchAnalyticsReport(key, query) : Promise.reject(new Error('denied')),
   )
   if (!key) return <DeniedArea />
 
-  const exportCsv = async () => {
-    setExporting(true)
+  const open = (saved: SavedReport) => {
+    setSelected(saved.reportKey)
+    setOrganizationId(saved.scope.kind === 'UNASSIGNED' ? 'unassigned' : (saved.scope.organizationId ?? ''))
+    const range = rangeParams({ preset: saved.range.preset, from: saved.range.from ?? undefined, to: saved.range.to ?? undefined })
+    setParams(new URLSearchParams(Object.entries(range).filter((entry): entry is [string, string] => Boolean(entry[1]))))
+  }
+
+  const exportFile = async (format: ExportFormat) => {
+    setExporting(format)
     setExportMessage(null)
     try {
-      const { blob, filename } = await downloadAnalyticsCsv(key, query)
+      const { blob, filename } = await downloadAnalyticsReport(key, query, format)
       saveBlob(blob, filename)
       setExportMessage(`Downloaded ${filename}.`)
     } catch (caught) {
@@ -55,7 +60,7 @@ export function AnalyticsReportsPage() {
       }
       setExportMessage(analyticsFailure(caught).message)
     } finally {
-      setExporting(false)
+      setExporting(null)
     }
   }
 
@@ -73,12 +78,28 @@ export function AnalyticsReportsPage() {
             ))}
           </select>
         </div>
-        <button className="button button-small" type="button" onClick={() => void exportCsv()} disabled={exporting || state.status !== 'ready'}>
-          {exporting ? 'Preparing CSV…' : 'Download CSV'}
-        </button>
+        <div className="analytics-report-actions">
+          <button
+            className="button button-small"
+            type="button"
+            onClick={() => void exportFile('csv')}
+            disabled={exporting !== null || state.status !== 'ready'}
+          >
+            {exporting === 'csv' ? 'Preparing CSV…' : 'Download CSV'}
+          </button>
+          <button
+            className="button button-small"
+            type="button"
+            onClick={() => void exportFile('pdf')}
+            disabled={exporting !== null || state.status !== 'ready'}
+          >
+            {exporting === 'pdf' ? 'Preparing PDF…' : 'Download PDF'}
+          </button>
+        </div>
       </div>
       <p className="analytics-note" aria-live="polite">
-        {exportMessage ?? 'The CSV contains exactly the table below for the selected period and scope. Each download is recorded in the security audit log.'}
+        {exportMessage ??
+          'The CSV and PDF contain exactly the table below for the selected period and scope. Each download is recorded in the security audit log.'}
       </p>
       {state.status !== 'ready' || !state.data || !report ? (
         <AnalyticsStatusView state={state} label="report" />
@@ -131,6 +152,7 @@ export function AnalyticsReportsPage() {
           ) : null}
         </>
       )}
+      <SavedReports reportKey={key} query={query} onOpen={open} />
     </>
   )
 }

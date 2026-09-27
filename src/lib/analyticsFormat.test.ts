@@ -8,6 +8,7 @@ import {
   formatAmounts,
   formatDuration,
   formatRate,
+  latestCalendarDay,
   rangeLabel,
   rangeParams,
   rateDetail,
@@ -43,11 +44,27 @@ test('custom range form gives early feedback matching the server rules', () => {
   assert.equal(customRangeProblem('2026-02-30', '2026-03-01', today), 'Enter real calendar dates.')
   assert.equal(customRangeProblem('2026-05-10', '2026-05-01', today), 'The start date must be on or before the end date.')
   assert.equal(customRangeProblem('1999-12-31', '2000-01-05', today), 'The start date cannot be before 1 Jan 2000.')
-  assert.equal(customRangeProblem('2026-05-01', '2026-05-16', today), 'The end date cannot be in the future (UTC).')
+  assert.equal(customRangeProblem('2026-05-01', '2026-05-16', today), 'The end date cannot be in the future.')
   assert.equal(customRangeProblem('2024-01-01', '2025-01-01', today), 'A range can cover at most 366 days.')
   assert.equal(customRangeProblem('2024-01-01', '2024-12-31', today), null)
   assert.equal(customRangeProblem('2026-05-15', '2026-05-15', today), null)
   assert.equal(utcToday(new Date('2026-05-15T23:30:00-05:00')), '2026-05-16', 'today is the UTC day')
+})
+
+test('the browser pre-check only refuses days that are in the future in every timezone', () => {
+  assert.equal(latestCalendarDay(new Date('2026-05-15T09:00:00Z')), '2026-05-15')
+  assert.equal(latestCalendarDay(new Date('2026-05-15T10:00:00Z')), '2026-05-16', 'Kiribati (UTC+14) is already on the 16th')
+  assert.equal(customRangeProblem('2026-05-16', '2026-05-16', latestCalendarDay(new Date('2026-05-15T10:00:00Z'))), null)
+  assert.equal(
+    customRangeProblem('2026-05-17', '2026-05-17', latestCalendarDay(new Date('2026-05-15T10:00:00Z'))),
+    'The end date cannot be in the future.',
+  )
+})
+
+test('range labels name the timezone the server resolved the days in', () => {
+  assert.equal(rangeLabel({ from: '2025-03-01', to: '2025-03-31', timezone: 'Asia/Dhaka' }), '1 Mar 2025 to 31 Mar 2025 (Asia/Dhaka)')
+  assert.equal(rangeLabel({ from: '2025-03-01', to: '2025-03-01', timezone: 'UTC' }), '1 Mar 2025 (UTC)')
+  assert.equal(formatDuration(null, 'No completed stays'), 'No completed stays')
 })
 
 test('rates, durations, and amounts are formatted without inventing values', () => {

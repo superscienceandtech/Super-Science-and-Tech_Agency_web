@@ -10,6 +10,7 @@ export const ANALYTICS_TABS: ReadonlyArray<{ to: string; label: string; area: An
   { to: '/staff/analytics/projects', label: 'Projects', area: 'projects' },
   { to: '/staff/analytics/support', label: 'Support', area: 'support' },
   { to: '/staff/analytics/commercial', label: 'Commercial', area: 'commercial' },
+  { to: '/staff/analytics/staff', label: 'Staff operations', area: 'staff' },
   { to: '/staff/analytics/reports', label: 'Reports', area: 'reports' },
 ]
 

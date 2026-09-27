@@ -5,9 +5,11 @@ import {
   createOrganization,
   listAllOrganizations,
   removeStaffOrganization,
+  setOrganizationTimezone,
 } from '../services/organizationService.ts'
 import { parseOrThrow, parseUuid } from '../validation/parse.ts'
-import { assignOrganizationSchema, createOrganizationSchema } from '../validation/schemas.ts'
+import { assignOrganizationSchema, createOrganizationSchema, organizationTimezoneSchema } from '../validation/schemas.ts'
+import { staffActor } from './actor.ts'
 
 export function organizationController(pool: Pool) {
   return {
@@ -21,6 +23,11 @@ export function organizationController(pool: Pool) {
         requestId: req.requestId,
       })
       res.status(201).json({ data: organization })
+    },
+    setTimezone: async (req: Request, res: Response) => {
+      const organizationId = parseUuid(req.params.id, 'id')
+      const input = parseOrThrow(organizationTimezoneSchema, req.body)
+      res.json({ data: await setOrganizationTimezone(pool, { organizationId, timezone: input.timezone }, staffActor(req)) })
     },
     assignMember: async (req: Request, res: Response) => {
       const staffUserId = parseUuid(req.params.id, 'id')
