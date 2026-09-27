@@ -9,6 +9,7 @@ const links = [
   { to: '/portal/projects', label: 'Projects' },
   { to: '/portal/documents', label: 'Documents' },
   { to: '/portal/messages', label: 'Messages' },
+  { to: '/portal/analytics', label: 'Analytics', permission: 'portal.analytics.read' },
   { to: '/portal/commercial', label: 'Billing overview', permission: 'portal.commercial.read' },
   { to: '/portal/proposals', label: 'Proposals', permission: 'portal.proposals.read' },
   { to: '/portal/contracts', label: 'Contracts', permission: 'portal.contracts.read' },

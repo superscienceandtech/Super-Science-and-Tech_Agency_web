@@ -15,6 +15,7 @@ export const CLIENT_PERMISSIONS = [
   'portal.support.create',
   'portal.support.reply',
   'portal.support.update',
+  'portal.analytics.read',
 ] as const
 export type ClientPermission = (typeof CLIENT_PERMISSIONS)[number]
 

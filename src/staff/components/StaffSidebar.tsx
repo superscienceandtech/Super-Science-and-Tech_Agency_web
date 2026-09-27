@@ -2,6 +2,7 @@ import { NavLink } from 'react-router'
 import { useStaffAuth } from '../auth/StaffAuthContext.ts'
 import {
   canReadActivities,
+  canReadAnalytics,
   canReadCommercial,
   canReadCompanies,
   canReadContacts,
@@ -48,6 +49,11 @@ export function StaffSidebar({ id, open, onNavigate }: { id: string; open: boole
         {canReadActivities(session) ? (
           <NavLink to="/staff/activities" className={linkClass} onClick={onNavigate}>
             Activities
+          </NavLink>
+        ) : null}
+        {canReadAnalytics(session) ? (
+          <NavLink to="/staff/analytics" className={linkClass} onClick={onNavigate}>
+            Analytics
           </NavLink>
         ) : null}
         <NavLink to="/staff/organizations" className={linkClass} onClick={onNavigate}>

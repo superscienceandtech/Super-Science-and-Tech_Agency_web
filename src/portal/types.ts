@@ -15,6 +15,7 @@ export type ClientPermission =
   | 'portal.support.create'
   | 'portal.support.reply'
   | 'portal.support.update'
+  | 'portal.analytics.read'
 
 export type ClientOrganization = {
   id: string

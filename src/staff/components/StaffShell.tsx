@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
+import { useStaffAuth } from '../auth/StaffAuthContext.ts'
+import { canReadAnalytics } from '../lib/permissions.ts'
 import { StaffUnreadProvider } from '../notifications/UnreadProvider.tsx'
 import { OrganizationScopeProvider } from '../scope/OrganizationScopeProvider.tsx'
 import { OrganizationScopeBar } from './OrganizationScopeBar.tsx'
@@ -18,6 +20,7 @@ const COMMERCIAL_SCOPED_PATHS = [
 
 export function StaffShell() {
   const { pathname } = useLocation()
+  const { session } = useStaffAuth()
   const [menuPath, setMenuPath] = useState(pathname)
   const [menuOpen, setMenuOpen] = useState(false)
   if (menuPath !== pathname) {
@@ -27,6 +30,8 @@ export function StaffShell() {
   const normalized = pathname.replace(/\/+$/, '') || '/staff'
   const scoped = SCOPED_PATHS.includes(normalized)
   const commercialScoped = COMMERCIAL_SCOPED_PATHS.includes(normalized)
+  const analyticsScoped =
+    (normalized === '/staff/analytics' || normalized.startsWith('/staff/analytics/')) && canReadAnalytics(session)
 
   return (
     <OrganizationScopeProvider>
@@ -41,6 +46,7 @@ export function StaffShell() {
             <main id="main" className="staff-main" tabIndex={-1}>
               {scoped ? <OrganizationScopeBar /> : null}
               {commercialScoped ? <OrganizationScopeBar variant="commercial" /> : null}
+              {analyticsScoped ? <OrganizationScopeBar variant="analytics" /> : null}
               <Outlet />
             </main>
           </div>

@@ -31,6 +31,13 @@ import { NotificationsPage } from './pages/NotificationsPage.tsx'
 import { SupportNewTicketPage } from './pages/support/SupportNewTicketPage.tsx'
 import { SupportQueuePage } from './pages/support/SupportQueuePage.tsx'
 import { SupportTicketDetailPage } from './pages/support/SupportTicketDetailPage.tsx'
+import { AnalyticsDashboardPage } from './pages/analytics/AnalyticsDashboardPage.tsx'
+import { AnalyticsLayout } from './pages/analytics/AnalyticsLayout.tsx'
+import { AnalyticsReportsPage } from './pages/analytics/AnalyticsReportsPage.tsx'
+import { CommercialAnalyticsPage } from './pages/analytics/CommercialAnalyticsPage.tsx'
+import { CrmAnalyticsPage } from './pages/analytics/CrmAnalyticsPage.tsx'
+import { ProjectAnalyticsPage } from './pages/analytics/ProjectAnalyticsPage.tsx'
+import { SupportAnalyticsPage } from './pages/analytics/SupportAnalyticsPage.tsx'
 
 export function StaffApp() {
   return (
@@ -64,6 +71,14 @@ export function StaffApp() {
             <Route path="support" element={<RequirePermission permission="support.tickets.read"><SupportQueuePage /></RequirePermission>} />
             <Route path="support/new" element={<RequirePermission permission="support.tickets.create"><SupportNewTicketPage /></RequirePermission>} />
             <Route path="support/:id" element={<RequirePermission permission="support.tickets.read"><SupportTicketDetailPage /></RequirePermission>} />
+            <Route path="analytics" element={<AnalyticsLayout />}>
+              <Route index element={<AnalyticsDashboardPage />} />
+              <Route path="crm" element={<CrmAnalyticsPage />} />
+              <Route path="projects" element={<ProjectAnalyticsPage />} />
+              <Route path="support" element={<SupportAnalyticsPage />} />
+              <Route path="commercial" element={<CommercialAnalyticsPage />} />
+              <Route path="reports" element={<AnalyticsReportsPage />} />
+            </Route>
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="404" element={<StaffNotFoundPage />} />
             <Route path="*" element={<StaffNotFoundPage />} />

@@ -56,6 +56,10 @@ export function canReplySupport(session: ClientSessionView | null): boolean {
   return hasPermission(session, 'portal.support.reply')
 }
 
+export function canReadAnalytics(session: ClientSessionView | null): boolean {
+  return hasPermission(session, 'portal.analytics.read')
+}
+
 type PortalLink = { to: string; label: string; end?: boolean; permission?: ClientPermission }
 
 /** Navigation hint only. Every portal endpoint checks the permission again on the server. */

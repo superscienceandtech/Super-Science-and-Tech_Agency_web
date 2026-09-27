@@ -29,9 +29,9 @@ export function parseDocumentNumber(kind: NumberKind, value: string | string[] |
   return raw
 }
 
-const PROPOSAL_VISIBLE = 'p.organization_id = $1 AND p.sent_at IS NOT NULL'
-const CONTRACT_VISIBLE = 'c.organization_id = $1 AND c.shared_at IS NOT NULL'
-const INVOICE_VISIBLE = 'i.organization_id = $1 AND i.issued_at IS NOT NULL'
+export const PROPOSAL_VISIBLE = 'p.organization_id = $1 AND p.sent_at IS NOT NULL'
+export const CONTRACT_VISIBLE = 'c.organization_id = $1 AND c.shared_at IS NOT NULL'
+export const INVOICE_VISIBLE = 'i.organization_id = $1 AND i.issued_at IS NOT NULL'
 
 type ProposalRow = {
   proposal_number: string
@@ -282,7 +282,7 @@ export async function getClientInvoice(pool: Pool, organizationId: string, numbe
   return { ...toInvoice(row), items: items.rows.map(mapItem) satisfies ClientLineItem[] }
 }
 
-const PAYMENT_VISIBLE = `pm.organization_id = $1 AND i.issued_at IS NOT NULL`
+export const PAYMENT_VISIBLE = `pm.organization_id = $1 AND i.issued_at IS NOT NULL`
 
 export function listClientPayments(pool: Pool, organizationId: string, page: Page) {
   return paged(

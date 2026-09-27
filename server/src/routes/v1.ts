@@ -29,6 +29,7 @@ import type { PasswordResetDelivery } from '../client/passwordResetDelivery.ts'
 import type { StorageProvider } from '../storage/types.ts'
 import { registerClientCommercialRoutes, registerStaffCommercialRoutes } from './commercial.ts'
 import { registerClientSupportRoutes, registerStaffSupportRoutes } from './support.ts'
+import { registerClientAnalyticsRoutes, registerStaffAnalyticsRoutes } from './analytics.ts'
 
 export function createV1Router(
   pool: Pool,
@@ -204,11 +205,13 @@ export function createV1Router(
   )
   registerClientCommercialRoutes(router, pool, clientAuthRequired)
   registerClientSupportRoutes(router, pool, clientAuthRequired, csrf, { writeRateMax: options.supportWriteRateMax })
+  registerClientAnalyticsRoutes(router, pool, clientAuthRequired)
 
   const staffAuth = requireStaffAuth(pool, env)
   router.use(staffGuard(options.staffRoutesEnabled))
   registerStaffCommercialRoutes(router, pool, staffAuth, csrf)
   registerStaffSupportRoutes(router, pool, staffAuth, csrf)
+  registerStaffAnalyticsRoutes(router, pool, staffAuth)
   router.get(
     '/staff/dashboard/summary',
     staffAuth,

@@ -32,6 +32,11 @@ export const PERMISSIONS = [
   'support.tickets.update',
   'support.tickets.assign',
   'support.tickets.reply',
+  'analytics.dashboard.read',
+  'analytics.crm.read',
+  'analytics.projects.read',
+  'analytics.support.read',
+  'analytics.commercial.read',
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]

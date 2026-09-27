@@ -85,3 +85,50 @@ export const COMMERCIAL_READ_PERMISSIONS = [
 export function canReadCommercial(session: StaffSessionView | null): boolean {
   return COMMERCIAL_READ_PERMISSIONS.some((permission) => hasPermission(session, permission))
 }
+
+export const ANALYTICS_PERMISSIONS = [
+  'analytics.dashboard.read',
+  'analytics.crm.read',
+  'analytics.projects.read',
+  'analytics.support.read',
+  'analytics.commercial.read',
+] as const satisfies readonly StaffPermission[]
+
+export function canReadAnalytics(session: StaffSessionView | null): boolean {
+  return ANALYTICS_PERMISSIONS.some((permission) => hasPermission(session, permission))
+}
+
+export type AnalyticsArea = 'overview' | 'crm' | 'projects' | 'support' | 'commercial' | 'reports'
+
+/** Mirrors the API: an analytics area also needs the domain read permission behind it. */
+export function canReadAnalyticsArea(session: StaffSessionView | null, area: AnalyticsArea): boolean {
+  const can = (permission: StaffPermission) => hasPermission(session, permission)
+  switch (area) {
+    case 'overview':
+      return can('analytics.dashboard.read')
+    case 'crm':
+      return can('analytics.crm.read') && can('crm.leads.read')
+    case 'projects':
+      return can('analytics.projects.read')
+    case 'support':
+      return can('analytics.support.read') && can('support.tickets.read')
+    case 'commercial':
+      return can('analytics.commercial.read') && canReadCommercial(session)
+    case 'reports':
+      return canReadAnalytics(session)
+  }
+}
+
+const REPORT_PERMISSIONS = {
+  organizations: ['analytics.dashboard.read'],
+  crm: ['analytics.crm.read', 'crm.leads.read'],
+  projects: ['analytics.projects.read'],
+  support: ['analytics.support.read', 'support.tickets.read'],
+  commercial: ['analytics.commercial.read', 'commercial.invoices.read', 'commercial.payments.read'],
+} as const satisfies Record<string, readonly StaffPermission[]>
+
+export type AnalyticsReportKey = keyof typeof REPORT_PERMISSIONS
+
+export function canReadAnalyticsReport(session: StaffSessionView | null, key: AnalyticsReportKey): boolean {
+  return REPORT_PERMISSIONS[key].every((permission) => hasPermission(session, permission))
+}
