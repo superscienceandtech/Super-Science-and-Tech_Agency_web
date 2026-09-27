@@ -11,6 +11,10 @@ export const CLIENT_PERMISSIONS = [
   'portal.contracts.read',
   'portal.invoices.read',
   'portal.payments.read',
+  'portal.support.read',
+  'portal.support.create',
+  'portal.support.reply',
+  'portal.support.update',
 ] as const
 export type ClientPermission = (typeof CLIENT_PERMISSIONS)[number]
 

@@ -26,7 +26,13 @@ const defaultCookies = new WeakMap<Express, string>()
 
 export async function createTestApp(
   overrides: Parameters<typeof loadConfig>[0] = {},
-  options: { inquiryRateMax?: number; loginRateMax?: number; reset?: boolean; authenticate?: boolean } = {},
+  options: {
+    inquiryRateMax?: number
+    loginRateMax?: number
+    supportWriteRateMax?: number
+    reset?: boolean
+    authenticate?: boolean
+  } = {},
 ): Promise<{ app: Express; pool: Pool; cookie: string; storage: MemoryStorageProvider }> {
   const env = loadConfig({
     NODE_ENV: 'test',
@@ -47,6 +53,7 @@ export async function createTestApp(
     storage,
     inquiryRateMax: options.inquiryRateMax ?? 1000,
     loginRateMax: options.loginRateMax ?? 1000,
+    supportWriteRateMax: options.supportWriteRateMax ?? 1000,
   })
 
   let cookie = ''

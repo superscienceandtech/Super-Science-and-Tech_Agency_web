@@ -14,6 +14,8 @@ const links = [
   { to: '/portal/contracts', label: 'Contracts', permission: 'portal.contracts.read' },
   { to: '/portal/invoices', label: 'Invoices', permission: 'portal.invoices.read' },
   { to: '/portal/payments', label: 'Payments', permission: 'portal.payments.read' },
+  { to: '/portal/support', label: 'Support', permission: 'portal.support.read' },
+  { to: '/portal/notifications', label: 'Notifications' },
   { to: '/portal/security', label: 'Security' },
 ] as const
 

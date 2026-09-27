@@ -22,6 +22,7 @@ export type CreateAppOptions = {
   storage?: StorageProvider
   inquiryRateMax?: number
   loginRateMax?: number
+  supportWriteRateMax?: number
   passwordResetDelivery?: PasswordResetDelivery
 }
 
@@ -31,6 +32,7 @@ export function createApp({
   storage,
   inquiryRateMax = 20,
   loginRateMax = 10,
+  supportWriteRateMax = 30,
   passwordResetDelivery,
 }: CreateAppOptions) {
   const resolvedStorage = storage ?? createStorageProvider(env)
@@ -59,6 +61,7 @@ export function createApp({
     createV1Router(pool, env, {
       inquiryRateMax,
       loginRateMax,
+      supportWriteRateMax,
       staffRoutesEnabled: env.STAFF_ROUTES_ENABLED,
       storage: resolvedStorage,
       passwordResetDelivery: passwordResetDelivery ?? createPasswordResetDelivery(env),

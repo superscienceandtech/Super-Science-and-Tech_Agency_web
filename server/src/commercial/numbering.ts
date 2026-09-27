@@ -1,6 +1,7 @@
 import type { PoolClient } from '../db/pool.ts'
 
-export type NumberKind = 'PROPOSAL' | 'CONTRACT' | 'INVOICE' | 'PAYMENT'
+/** SUPPORT_TICKET shares this sequence table so every human-facing number uses one locking scheme. */
+export type NumberKind = 'PROPOSAL' | 'CONTRACT' | 'INVOICE' | 'PAYMENT' | 'SUPPORT_TICKET'
 
 /**
  * Must run inside the transaction that inserts the document. The UPDATE row lock serializes
@@ -24,4 +25,5 @@ export const DOCUMENT_NUMBER_PATTERNS = {
   CONTRACT: /^CON-\d{6,}$/,
   INVOICE: /^INV-\d{6,}$/,
   PAYMENT: /^PAY-\d{6,}$/,
+  SUPPORT_TICKET: /^SUP-\d{6,}$/,
 } as const satisfies Record<NumberKind, RegExp>

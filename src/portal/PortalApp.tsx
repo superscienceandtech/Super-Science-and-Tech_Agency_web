@@ -19,6 +19,10 @@ import { ClientInvoiceDetailPage, ClientInvoicesPage } from './pages/commercial/
 import { ClientPaymentsPage } from './pages/commercial/ClientPaymentsPage.tsx'
 import { ClientProposalDetailPage, ClientProposalsPage } from './pages/commercial/ClientProposalsPage.tsx'
 import { CommercialOverviewPage } from './pages/commercial/CommercialOverviewPage.tsx'
+import { NotificationsPage } from './pages/NotificationsPage.tsx'
+import { SupportListPage } from './pages/support/SupportListPage.tsx'
+import { SupportNewPage } from './pages/support/SupportNewPage.tsx'
+import { SupportTicketPage } from './pages/support/SupportTicketPage.tsx'
 
 export function PortalApp() {
   return (
@@ -44,6 +48,10 @@ export function PortalApp() {
               <Route path="invoices" element={<ClientInvoicesPage />} />
               <Route path="invoices/:number" element={<ClientInvoiceDetailPage />} />
               <Route path="payments" element={<ClientPaymentsPage />} />
+              <Route path="support" element={<SupportListPage />} />
+              <Route path="support/new" element={<SupportNewPage />} />
+              <Route path="support/:number" element={<SupportTicketPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
               <Route path="security" element={<SecurityPage />} />
               <Route path="*" element={<PortalNotFoundPage />} />
             </Route>

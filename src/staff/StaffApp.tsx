@@ -27,6 +27,10 @@ import { PaymentDetailPage } from './pages/commercial/PaymentDetailPage.tsx'
 import { PaymentsPage } from './pages/commercial/PaymentsPage.tsx'
 import { ProposalDetailPage } from './pages/commercial/ProposalDetailPage.tsx'
 import { ProposalsPage } from './pages/commercial/ProposalsPage.tsx'
+import { NotificationsPage } from './pages/NotificationsPage.tsx'
+import { SupportNewTicketPage } from './pages/support/SupportNewTicketPage.tsx'
+import { SupportQueuePage } from './pages/support/SupportQueuePage.tsx'
+import { SupportTicketDetailPage } from './pages/support/SupportTicketDetailPage.tsx'
 
 export function StaffApp() {
   return (
@@ -57,6 +61,10 @@ export function StaffApp() {
             <Route path="commercial/invoices/:id" element={<RequirePermission permission="commercial.invoices.read"><InvoiceDetailPage /></RequirePermission>} />
             <Route path="commercial/payments" element={<RequirePermission permission="commercial.payments.read"><PaymentsPage /></RequirePermission>} />
             <Route path="commercial/payments/:id" element={<RequirePermission permission="commercial.payments.read"><PaymentDetailPage /></RequirePermission>} />
+            <Route path="support" element={<RequirePermission permission="support.tickets.read"><SupportQueuePage /></RequirePermission>} />
+            <Route path="support/new" element={<RequirePermission permission="support.tickets.create"><SupportNewTicketPage /></RequirePermission>} />
+            <Route path="support/:id" element={<RequirePermission permission="support.tickets.read"><SupportTicketDetailPage /></RequirePermission>} />
+            <Route path="notifications" element={<NotificationsPage />} />
             <Route path="404" element={<StaffNotFoundPage />} />
             <Route path="*" element={<StaffNotFoundPage />} />
           </Route>

@@ -52,6 +52,27 @@ export function canManageStaff(session: StaffSessionView | null): boolean {
   return hasPermission(session, 'staff.users.manage')
 }
 
+/** Support is a navigation hint too; every support endpoint re-checks the permission and organization. */
+export function canReadSupport(session: StaffSessionView | null): boolean {
+  return hasPermission(session, 'support.tickets.read')
+}
+
+export function canCreateSupport(session: StaffSessionView | null): boolean {
+  return hasPermission(session, 'support.tickets.create')
+}
+
+export function canReplySupport(session: StaffSessionView | null): boolean {
+  return hasPermission(session, 'support.tickets.reply')
+}
+
+export function canUpdateSupport(session: StaffSessionView | null): boolean {
+  return hasPermission(session, 'support.tickets.update')
+}
+
+export function canAssignSupport(session: StaffSessionView | null): boolean {
+  return hasPermission(session, 'support.tickets.assign')
+}
+
 export const COMMERCIAL_READ_PERMISSIONS = [
   'commercial.accounts.read',
   'commercial.proposals.read',

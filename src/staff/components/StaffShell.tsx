@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
+import { StaffUnreadProvider } from '../notifications/UnreadProvider.tsx'
 import { OrganizationScopeProvider } from '../scope/OrganizationScopeProvider.tsx'
 import { OrganizationScopeBar } from './OrganizationScopeBar.tsx'
 import { StaffHeader } from './StaffHeader.tsx'
@@ -29,20 +30,22 @@ export function StaffShell() {
 
   return (
     <OrganizationScopeProvider>
-      <div className="staff-app">
-        <a className="skip-link" href="#main">
-          Skip to main content
-        </a>
-        <StaffHeader menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((open) => !open)} />
-        <div className="staff-frame">
-          <StaffSidebar id="staff-sidebar" open={menuOpen} onNavigate={() => setMenuOpen(false)} />
-          <main id="main" className="staff-main" tabIndex={-1}>
-            {scoped ? <OrganizationScopeBar /> : null}
-            {commercialScoped ? <OrganizationScopeBar variant="commercial" /> : null}
-            <Outlet />
-          </main>
+      <StaffUnreadProvider>
+        <div className="staff-app">
+          <a className="skip-link" href="#main">
+            Skip to main content
+          </a>
+          <StaffHeader menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((open) => !open)} />
+          <div className="staff-frame">
+            <StaffSidebar id="staff-sidebar" open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+            <main id="main" className="staff-main" tabIndex={-1}>
+              {scoped ? <OrganizationScopeBar /> : null}
+              {commercialScoped ? <OrganizationScopeBar variant="commercial" /> : null}
+              <Outlet />
+            </main>
+          </div>
         </div>
-      </div>
+      </StaffUnreadProvider>
     </OrganizationScopeProvider>
   )
 }

@@ -46,6 +46,11 @@ test('migrations create the expected tables and constraints', async () => {
     'invoices',
     'invoice_items',
     'payments',
+    'support_tickets',
+    'support_ticket_messages',
+    'notifications',
+    'client_notification_preferences',
+    'staff_notification_preferences',
   ]) {
     assert.ok(names.includes(table), `missing table ${table}`)
   }
@@ -83,7 +88,7 @@ test('RBAC seed is deterministic and unique', async () => {
     ['ADMIN', 'MANAGER', 'SALES', 'STAFF', 'VIEWER'],
   )
   const permissions = await ctx.pool.query<{ count: string }>('SELECT count(*)::text AS count FROM permissions')
-  assert.equal(permissions.rows[0].count, '28')
+  assert.equal(permissions.rows[0].count, '33')
   const clientRoles = await ctx.pool.query<{ key: string }>('SELECT key FROM client_roles ORDER BY key')
   assert.deepEqual(
     clientRoles.rows.map((row) => row.key),
@@ -92,7 +97,7 @@ test('RBAC seed is deterministic and unique', async () => {
   const clientPermissions = await ctx.pool.query<{ count: string }>(
     'SELECT count(*)::text AS count FROM client_permissions',
   )
-  assert.equal(clientPermissions.rows[0].count, '12')
+  assert.equal(clientPermissions.rows[0].count, '16')
   await assert.rejects(
     () => ctx.pool.query(`INSERT INTO roles (id, key, name, description) VALUES (gen_random_uuid(), 'ADMIN', 'X', 'Y')`),
     /roles_key_key|unique/i,

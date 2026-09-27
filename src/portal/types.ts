@@ -11,6 +11,10 @@ export type ClientPermission =
   | 'portal.contracts.read'
   | 'portal.invoices.read'
   | 'portal.payments.read'
+  | 'portal.support.read'
+  | 'portal.support.create'
+  | 'portal.support.reply'
+  | 'portal.support.update'
 
 export type ClientOrganization = {
   id: string

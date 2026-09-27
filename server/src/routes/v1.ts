@@ -28,6 +28,7 @@ import { staffGuard } from '../middleware/staffGuard.ts'
 import type { PasswordResetDelivery } from '../client/passwordResetDelivery.ts'
 import type { StorageProvider } from '../storage/types.ts'
 import { registerClientCommercialRoutes, registerStaffCommercialRoutes } from './commercial.ts'
+import { registerClientSupportRoutes, registerStaffSupportRoutes } from './support.ts'
 
 export function createV1Router(
   pool: Pool,
@@ -35,6 +36,7 @@ export function createV1Router(
   options: {
     inquiryRateMax: number
     loginRateMax: number
+    supportWriteRateMax: number
     staffRoutesEnabled: boolean
     storage: StorageProvider
     passwordResetDelivery: PasswordResetDelivery
@@ -201,10 +203,12 @@ export function createV1Router(
     asyncHandler(clientMessages.createMessage),
   )
   registerClientCommercialRoutes(router, pool, clientAuthRequired)
+  registerClientSupportRoutes(router, pool, clientAuthRequired, csrf, { writeRateMax: options.supportWriteRateMax })
 
   const staffAuth = requireStaffAuth(pool, env)
   router.use(staffGuard(options.staffRoutesEnabled))
   registerStaffCommercialRoutes(router, pool, staffAuth, csrf)
+  registerStaffSupportRoutes(router, pool, staffAuth, csrf)
   router.get(
     '/staff/dashboard/summary',
     staffAuth,

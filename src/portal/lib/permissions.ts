@@ -44,6 +44,18 @@ export function canReadPayments(session: ClientSessionView | null): boolean {
   return hasPermission(session, 'portal.payments.read')
 }
 
+export function canReadSupport(session: ClientSessionView | null): boolean {
+  return hasPermission(session, 'portal.support.read')
+}
+
+export function canCreateSupport(session: ClientSessionView | null): boolean {
+  return hasPermission(session, 'portal.support.create')
+}
+
+export function canReplySupport(session: ClientSessionView | null): boolean {
+  return hasPermission(session, 'portal.support.reply')
+}
+
 type PortalLink = { to: string; label: string; end?: boolean; permission?: ClientPermission }
 
 /** Navigation hint only. Every portal endpoint checks the permission again on the server. */

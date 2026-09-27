@@ -7,6 +7,7 @@ import {
   canReadContacts,
   canReadLeads,
   canReadStaff,
+  canReadSupport,
   hasPermission,
 } from '../lib/permissions.ts'
 
@@ -73,6 +74,17 @@ export function StaffSidebar({ id, open, onNavigate }: { id: string; open: boole
           </nav>
         </>
       ) : null}
+      <p className="staff-kicker staff-sidebar-group">Service</p>
+      <nav aria-label="Service">
+        {canReadSupport(session) ? (
+          <NavLink to="/staff/support" className={linkClass} onClick={onNavigate}>
+            Support queue
+          </NavLink>
+        ) : null}
+        <NavLink to="/staff/notifications" className={linkClass} onClick={onNavigate}>
+          Notifications
+        </NavLink>
+      </nav>
       <p className="staff-user-name">{session?.displayName}</p>
       <p className="staff-user-email">{session?.email}</p>
       <p className="staff-meta">{session?.roles.join(', ') || 'No role'}</p>

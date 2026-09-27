@@ -37,13 +37,15 @@ const COMMERCIAL_SALES = [
 ] as const satisfies readonly Permission[]
 
 const COMMERCIAL_ALL = PERMISSIONS.filter((permission) => permission.startsWith('commercial.'))
+const SUPPORT_ALL = PERMISSIONS.filter((permission) => permission.startsWith('support.'))
 
 // VIEWER and STAFF are CRM roles; financial records are outside their scope.
+// Support: VIEWER reads, STAFF reads and replies, SALES has no support duties, MANAGER runs the queue.
 export const ROLE_PERMISSIONS: Record<RoleKey, readonly Permission[]> = {
-  VIEWER: CRM_READ,
-  STAFF: [...CRM_READ, 'crm.activities.create'],
+  VIEWER: [...CRM_READ, 'support.tickets.read'],
+  STAFF: [...CRM_READ, 'crm.activities.create', 'support.tickets.read', 'support.tickets.reply'],
   SALES: [...CRM_READ, ...CRM_WRITE, ...COMMERCIAL_SALES],
-  MANAGER: [...CRM_READ, ...CRM_WRITE, 'staff.users.read', ...COMMERCIAL_ALL],
+  MANAGER: [...CRM_READ, ...CRM_WRITE, 'staff.users.read', ...COMMERCIAL_ALL, ...SUPPORT_ALL],
   ADMIN: PERMISSIONS,
 }
 

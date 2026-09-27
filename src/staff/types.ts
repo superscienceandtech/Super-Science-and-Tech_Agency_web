@@ -27,6 +27,11 @@ export type StaffPermission =
   | 'commercial.invoices.issue'
   | 'commercial.payments.read'
   | 'commercial.payments.create'
+  | 'support.tickets.read'
+  | 'support.tickets.create'
+  | 'support.tickets.update'
+  | 'support.tickets.assign'
+  | 'support.tickets.reply'
 
 export type StaffRole = 'ADMIN' | 'MANAGER' | 'SALES' | 'STAFF' | 'VIEWER'
 
