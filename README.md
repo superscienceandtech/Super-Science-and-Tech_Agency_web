@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+HEAD
 # Super Science and Tech — website
 
 Public website for Super Science and Tech and its Technology & Engineering Agency. The site presents solutions, the capability system, industries, work, research, products, technology and company information, and collects project briefs through an intake form.
