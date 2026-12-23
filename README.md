@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Super Science and Tech — website
 
 Public website for Super Science and Tech and its Technology & Engineering Agency. The site presents solutions, the capability system, industries, work, research, products, technology and company information, and collects project briefs through an intake form.
@@ -161,3 +162,7 @@ The same non-CSP headers are applied to `npm run dev` and `npm run preview` in `
 - Privacy policy page linked from the consent checkbox
 - Final brand favicon, Apple touch icon, and OG image
 - Automated tests and CI
+=======
+# Super-Science-and-Tech_Agency_web
+# Super-Science-and-Tech_Agency_web
+>>>>>>> origin/main
